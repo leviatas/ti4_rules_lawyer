@@ -58,7 +58,7 @@ function StepCard({ plan, step, me, target }: { plan: StepPlan; step: RuleStep; 
       <Group title={`Vos · ${me.shortName}`} color={me.color} items={plan.mine} showFaction={false} />
       {target && <Group title={target.shortName} color={target.color} items={plan.theirs} showFaction={false} />}
       <Group title={target ? 'Terceros en la mesa' : 'Resto de la mesa'} items={plan.others} showFaction />
-      <Group title="Pagarés que pueden aparecer" items={plan.promissory} showFaction />
+      <Group title="Promissory notes que pueden aparecer" items={plan.promissory} showFaction />
     </article>
   );
 }
@@ -87,7 +87,7 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
 
   const rivals = table.filter((f) => f.id !== me.id);
   const tactical = state.kind === 'attack' || state.kind === 'move';
-  // El rival sólo existe en acciones tácticas; en estrategia y agenda participa toda la mesa.
+  // El rival sólo existe en tactical actions; en estrategia y agenda participa toda la mesa.
   const target = tactical ? rivals.find((f) => f.id === state.target) : undefined;
   const needsTarget = state.kind === 'attack';
   const plan =
@@ -125,7 +125,7 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
 
         {(state.kind === 'attack' || state.kind === 'move') && (
           <>
-            <h3 className="field-label">{state.kind === 'attack' ? '¿A quién atacás?' : '¿Hay unidades de otro jugador en el sistema o al lado?'}</h3>
+            <h3 className="field-label">{state.kind === 'attack' ? '¿A quién atacás?' : '¿Hay units de otro jugador en el sistema o al lado?'}</h3>
             {rivals.length ? (
               <FactionChoice
                 factions={rivals}
@@ -144,7 +144,7 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
           <div className="toggles">
             <label className="toggle">
               <input type="checkbox" checked={state.spaceCombat} onChange={(e) => setState({ spaceCombat: e.target.checked })} />
-              Hay combate espacial
+              Hay space combat
             </label>
             <label className="toggle">
               <input type="checkbox" checked={state.invasion} onChange={(e) => setState({ invasion: e.target.checked })} />
@@ -182,7 +182,7 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
               <strong>{totals.others}</strong> de terceros
             </span>
             <span>
-              <strong>{totals.promissory}</strong> pagarés
+              <strong>{totals.promissory}</strong> promissory notes
             </span>
             <label className="toggle small">
               <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
@@ -206,7 +206,7 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
             );
           })}
           <p className="disclaimer">
-            Los agentes tienen que estar preparados; comandantes y héroes, desbloqueados; y las tecnologías, investigadas. El asistente muestra lo que <em>puede</em> pasar.
+            Los agents tienen que estar preparados; commanders y heroes, desbloqueados; y las technologies, investigadas. El asistente muestra lo que <em>puede</em> pasar.
           </p>
         </>
       )}

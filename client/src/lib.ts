@@ -1,16 +1,16 @@
 import type { AbilityKind, Faction, FactionAbility, Interaction, Role, RuleChapter, RuleStep } from './types';
 
 export const KIND_LABEL: Record<AbilityKind, string> = {
-  ability: 'Habilidad',
-  setup: 'Preparación',
-  unit: 'Unidad',
-  tech: 'Tecnología',
-  flagship: 'Nave insignia',
+  ability: 'Ability',
+  setup: 'Setup',
+  unit: 'Unit',
+  tech: 'Technology',
+  flagship: 'Flagship',
   mech: 'Mech',
-  agent: 'Agente',
-  commander: 'Comandante',
-  hero: 'Héroe',
-  promissory: 'Pagaré',
+  agent: 'Agent',
+  commander: 'Commander',
+  hero: 'Hero',
+  promissory: 'Promissory note',
 };
 
 /** Orden en que se muestran los efectos de una facción. */

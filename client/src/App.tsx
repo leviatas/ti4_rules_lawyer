@@ -46,7 +46,7 @@ export default function App() {
     writeSelection(selected);
   }, [selected]);
 
-  // Si sacan de la mesa a una facción, deja de ser "yo", orador o rival.
+  // Si sacan de la mesa a una facción, deja de ser "yo", speaker o rival.
   useEffect(() => {
     if (game.me && !selected.includes(game.me)) update({ me: null });
     if (game.speaker && !selected.includes(game.speaker)) update({ speaker: null });

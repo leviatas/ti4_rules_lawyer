@@ -38,7 +38,7 @@ export function FactionsView({ table, me, steps, onGoTo, onGoToGame }: Props) {
               {f.id === me && <span className="badge">Vos</span>}
             </h2>
             <span className="muted">
-              {f.name} · {f.commodities} mercancías
+              {f.name} · {f.commodities} commodities
             </span>
           </summary>
           {KIND_ORDER.map((kind) => {

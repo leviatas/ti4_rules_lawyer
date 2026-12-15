@@ -10,18 +10,18 @@ export type ActionKind = 'attack' | 'move' | 'strategy' | 'agenda';
 export const ACTION_LABEL: Record<ActionKind, string> = {
   attack: 'Atacar / invadir',
   move: 'Mover / activar',
-  strategy: 'Carta de estrategia',
-  agenda: 'Fase de agenda',
+  strategy: 'Strategy card',
+  agenda: 'Agenda phase',
 };
 
 export const STRATEGY_CARDS = [
-  { id: 'card.leadership', label: '1 · Liderazgo' },
-  { id: 'card.diplomacy', label: '2 · Diplomacia' },
-  { id: 'card.politics', label: '3 · Política' },
-  { id: 'card.construction', label: '4 · Construcción' },
-  { id: 'card.trade', label: '5 · Comercio' },
-  { id: 'card.warfare', label: '6 · Guerra' },
-  { id: 'card.technology', label: '7 · Tecnología' },
+  { id: 'card.leadership', label: '1 · Leadership' },
+  { id: 'card.diplomacy', label: '2 · Diplomacy' },
+  { id: 'card.politics', label: '3 · Politics' },
+  { id: 'card.construction', label: '4 · Construction' },
+  { id: 'card.trade', label: '5 · Trade' },
+  { id: 'card.warfare', label: '6 · Warfare' },
+  { id: 'card.technology', label: '7 · Technology' },
   { id: 'card.imperial', label: '8 · Imperial' },
 ];
 
@@ -54,13 +54,13 @@ function sections(input: AssistantInput): { title: string; steps: string[] }[] {
   switch (input.kind) {
     case 'attack':
       return [
-        { title: 'Activación', steps: ['tactical.activation'] },
-        { title: 'Movimiento', steps: ['tactical.movement', 'concept.adjacency', 'concept.anomalies'] },
-        { title: 'Cañón espacial ofensivo', steps: ['tactical.space-cannon-offense'] },
+        { title: 'Activation', steps: ['tactical.activation'] },
+        { title: 'Movement', steps: ['tactical.movement', 'concept.adjacency', 'concept.anomalies'] },
+        { title: 'Space Cannon Offense', steps: ['tactical.space-cannon-offense'] },
         ...(input.spaceCombat
           ? [
               {
-                title: 'Combate espacial',
+                title: 'Space combat',
                 steps: [
                   'space-combat.start',
                   'space-combat.afb',
@@ -76,7 +76,7 @@ function sections(input: AssistantInput): { title: string; steps: string[] }[] {
         ...(input.invasion
           ? [
               {
-                title: 'Invasión',
+                title: 'Invasion',
                 steps: [
                   'invasion.bombardment',
                   'invasion.commit',
@@ -91,19 +91,19 @@ function sections(input: AssistantInput): { title: string; steps: string[] }[] {
               },
             ]
           : []),
-        { title: 'Producción y cierre', steps: ['tactical.production', 'tactical.end'] },
+        { title: 'Production y cierre', steps: ['tactical.production', 'tactical.end'] },
         ANY_TIME,
       ];
     case 'move':
       return [
-        { title: 'Activación', steps: ['tactical.activation'] },
-        { title: 'Movimiento', steps: ['tactical.movement', 'concept.adjacency', 'concept.anomalies', 'concept.capacity'] },
-        { title: 'Cañón espacial ofensivo', steps: ['tactical.space-cannon-offense'] },
-        { title: 'Producción y cierre', steps: ['tactical.production', 'tactical.end'] },
+        { title: 'Activation', steps: ['tactical.activation'] },
+        { title: 'Movement', steps: ['tactical.movement', 'concept.adjacency', 'concept.anomalies', 'concept.capacity'] },
+        { title: 'Space Cannon Offense', steps: ['tactical.space-cannon-offense'] },
+        { title: 'Production y cierre', steps: ['tactical.production', 'tactical.end'] },
         ANY_TIME,
       ];
     case 'strategy':
-      return [{ title: 'Acción estratégica', steps: ['action.strategic', input.card] }, ANY_TIME];
+      return [{ title: 'Strategic action', steps: ['action.strategic', input.card] }, ANY_TIME];
     case 'agenda':
       return [{ title: 'Cada agenda', steps: ['agenda.reveal', 'agenda.vote', 'agenda.resolve'] }];
   }
@@ -127,7 +127,7 @@ export function buildPlan(input: AssistantInput): SectionPlan[] {
     const step: StepPlan = { stepId, mine: [], theirs: [], others: [], promissory: [] };
 
     if (tactical) {
-      // En una acción táctica importa quién actúa y quién la recibe.
+      // En una tactical action importa quién actúa y quién la recibe.
       for (const a of on(me, stepId)) {
         if (a.kind !== 'promissory' && rolesOf(a, stepId).includes('actor')) step.mine.push(toInteraction(me, a, stepId));
       }
@@ -141,7 +141,7 @@ export function buildPlan(input: AssistantInput): SectionPlan[] {
           if (a.kind !== 'promissory' && rolesOf(a, stepId).includes('others')) step.others.push(toInteraction(f, a, stepId));
         }
       }
-      // Los pagarés los usa quien los tiene, que nunca es su dueño.
+      // Los promissory notes los usa quien los tiene, que nunca es su dueño.
       for (const f of table) {
         for (const a of on(f, stepId)) {
           if (a.kind !== 'promissory') continue;
@@ -154,7 +154,7 @@ export function buildPlan(input: AssistantInput): SectionPlan[] {
         }
       }
     } else {
-      // Cartas de estrategia y agenda: participa toda la mesa.
+      // Strategy cards y agenda: participa toda la mesa.
       for (const a of on(me, stepId)) {
         if (a.kind !== 'promissory') step.mine.push(toInteraction(me, a, stepId));
       }

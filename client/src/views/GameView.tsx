@@ -50,7 +50,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
           <>
             <h3 className="field-label">Tu facción</h3>
             <FactionChoice factions={table} value={game.me} onChange={(id) => update({ me: id })} />
-            <h3 className="field-label">Orador</h3>
+            <h3 className="field-label">Speaker</h3>
             <FactionChoice factions={table} value={game.speaker} onChange={(id) => update({ speaker: id })} allowNone noneLabel="Sin definir" />
           </>
         )}
@@ -96,7 +96,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
 
         <label className="toggle">
           <input type="checkbox" checked={game.custodians} onChange={(e) => update({ custodians: e.target.checked })} />
-          Ya se retiró el token de custodios (hay fase de agenda)
+          Ya se retiró el custodians token (hay agenda phase)
         </label>
       </section>
 
@@ -114,7 +114,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
                   ➜ Mover / activar
                 </button>
                 <button type="button" className="btn big ghost" disabled={!me} onClick={() => onAct('strategy')}>
-                  ✦ Carta de estrategia
+                  ✦ Strategy card
                 </button>
               </>
             ) : (
@@ -131,7 +131,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
         {table.length === 0 ? (
           <p className="muted">Elegí las facciones de la mesa para ver qué se dispara en cada fase.</p>
         ) : phaseSteps.length === 0 ? (
-          <p className="muted">Ninguna facción de la mesa tiene efectos propios en la fase de {phase.label.toLowerCase()}.</p>
+          <p className="muted">Ninguna facción de la mesa tiene efectos propios en la {phase.label} phase.</p>
         ) : (
           phaseSteps.map((s) => (
             <div key={s.id} className="phase-step">
@@ -149,7 +149,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
       {table.length > 0 && (
         <section className="card">
           <div className="row-between">
-            <h2>Puntos de victoria</h2>
+            <h2>Victory points</h2>
             <div className="segmented" role="radiogroup" aria-label="Puntos para ganar">
               {[10, 14].map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={game.goal === n} className={game.goal === n ? 'active' : ''} onClick={() => update({ goal: n })}>
@@ -165,7 +165,7 @@ export function GameView({ factions, table, selected, onToggleFaction, rules, in
                 <li key={f.id} className={f.id === game.me ? 'me' : ''} style={{ '--faction': f.color } as CSSProperties}>
                   <span className="vp-name">
                     {f.shortName}
-                    {f.id === game.speaker && <span className="badge">Orador</span>}
+                    {f.id === game.speaker && <span className="badge">Speaker</span>}
                   </span>
                   <span className="vp-bar" aria-hidden>
                     <span style={{ width: `${Math.min(100, (vp / game.goal) * 100)}%` }} />
