@@ -1,18 +1,54 @@
-import type { Faction, Interaction, RuleChapter } from './types';
+import type { AbilityKind, Faction, FactionAbility, Interaction, Role, RuleChapter, RuleStep } from './types';
+
+export const KIND_LABEL: Record<AbilityKind, string> = {
+  ability: 'Habilidad',
+  setup: 'Preparación',
+  unit: 'Unidad',
+  tech: 'Tecnología',
+  flagship: 'Nave insignia',
+  mech: 'Mech',
+  agent: 'Agente',
+  commander: 'Comandante',
+  hero: 'Héroe',
+  promissory: 'Pagaré',
+};
+
+/** Orden en que se muestran los efectos de una facción. */
+export const KIND_ORDER: AbilityKind[] = [
+  'ability',
+  'setup',
+  'unit',
+  'tech',
+  'flagship',
+  'mech',
+  'agent',
+  'commander',
+  'hero',
+  'promissory',
+];
+
+export function rolesOf(ability: FactionAbility, stepId?: string): Role[] {
+  return (stepId && ability.stepRoles?.[stepId]) || ability.roles || ['actor', 'defender'];
+}
 
 /** Minúsculas y sin tildes, para que "accion" encuentre "acción". */
 export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-/** Agrupa las habilidades de las facciones en juego por el paso donde aplican. */
+/** Agrupa todos los efectos de las facciones en juego por el paso donde aplican. */
 export function buildInteractions(selected: Faction[]): Map<string, Interaction[]> {
   const byStep = new Map<string, Interaction[]>();
   for (const faction of selected) {
     for (const ability of faction.abilities) {
       for (const stepId of ability.appliesTo) {
         const list = byStep.get(stepId) ?? [];
-        list.push({ faction, ability, note: ability.notes?.[stepId] });
+        list.push({
+          faction,
+          ability,
+          note: ability.notes?.[stepId],
+          holder: ability.kind === 'promissory' ? `Lo usa quien lo tenga (no ${faction.shortName}).` : undefined,
+        });
         byStep.set(stepId, list);
       }
     }
@@ -20,13 +56,23 @@ export function buildInteractions(selected: Faction[]): Map<string, Interaction[
   return byStep;
 }
 
-/** Título legible de cada paso, para los links desde el resumen de facciones. */
-export function stepTitles(rules: RuleChapter[]): Map<string, { chapter: string; title: string }> {
-  const map = new Map<string, { chapter: string; title: string }>();
+export function stepIndex(rules: RuleChapter[]): Map<string, { chapter: RuleChapter; step: RuleStep }> {
+  const map = new Map<string, { chapter: RuleChapter; step: RuleStep }>();
   for (const chapter of rules) {
-    for (const step of chapter.steps) map.set(step.id, { chapter: chapter.title, title: step.title });
+    for (const step of chapter.steps) map.set(step.id, { chapter, step });
   }
   return map;
+}
+
+/** Scroll suave a un paso del reglamento, con un destello para ubicarlo. */
+export function flashTo(elementId: string): void {
+  requestAnimationFrame(() => {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1600);
+  });
 }
 
 const STORAGE_KEY = 'ti4rl.factions';

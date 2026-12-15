@@ -277,20 +277,25 @@ export const rules: RuleChapter[] = [
         ],
       },
       {
+        id: 'ground-combat.round-start',
+        title: '4e · Inicio de cada ronda terrestre',
+        text: ['Se resuelven los efectos "al inicio de una ronda de combate terrestre", antes de tirar dados.'],
+      },
+      {
         id: 'ground-combat.rolls',
-        title: '4e · Rondas de combate terrestre',
+        title: '4f · Tiradas e impactos terrestres',
         text: [
           'Como en el espacio: cada jugador tira un dado por cada fuerza terrestre, cuenta impactos y los asigna a sus propias unidades. No hay retirada.',
         ],
       },
       {
         id: 'ground-combat.round-end',
-        title: '4f · Fin de cada ronda terrestre',
+        title: '4g · Fin de cada ronda terrestre',
         text: ['Se resuelven los efectos "al final de una ronda de combate terrestre". Si ambos conservan fuerzas, otra ronda.'],
       },
       {
         id: 'invasion.control',
-        title: '4g · Tomar control del planeta',
+        title: '4h · Tomar control del planeta',
         text: [
           'Si al final de la invasión tenés fuerzas terrestres en un planeta que no controlabas, ganás su control: ponés tu marcador y lo tomás agotado. Las unidades estructurales (SDP, muelles) de otro jugador que quedaran en el planeta se destruyen.',
           'Con Prophecy of Kings, la primera vez que ganás un planeta que nadie controlaba, lo explorás.',
@@ -450,6 +455,11 @@ export const rules: RuleChapter[] = [
         text: [
           'Se preparan las cartas agotadas (planetas, tecnologías, agentes), se reparan las unidades dañadas y se devuelven las cartas de estrategia al área común.',
         ],
+      },
+      {
+        id: 'status.end',
+        title: 'Fin de la fase',
+        text: ['Se resuelven los efectos "al final de la fase de estado". Si el token de custodios ya no está en Mecatol Rex, sigue la fase de agenda; si no, empieza una nueva ronda.'],
       },
     ],
   },

@@ -6,7 +6,13 @@ La idea es armar un reglamento "vivo" con las interacciones de cada raza. Vos le
 
 - El reglamento base está resumido en `server/src/data/rules.ts`, ordenado como se juega (preparación → estrategia → acción → acción táctica → estado → agenda). Cada paso tiene un id estable.
 - Las facciones están en `server/src/data/factions.ts`. Cada habilidad dice en qué pasos aplica (`appliesTo`) y, si hace falta, una nota de cómo cambia la regla en ese paso (`notes`).
-- En la app elegís las facciones de la mesa y cada paso del reglamento muestra las habilidades que lo modifican. La selección queda en la URL (`?f=sardakk,jolnar`) para compartir la mesa.
+- Cada efecto (habilidad, tecnología, nave insignia, mech, agente, comandante, héroe o pagaré) dice además quién lo usa en una acción táctica (`roles`: `actor` = quien activa, `defender` = el atacado, `others` = terceros; por defecto actor y defensor). Si en un paso puntual cambia, se pisa con `stepRoles`. En los pagarés, el rol es el de quien lo tiene. Comandantes y héroes llevan su condición de desbloqueo (`unlock`).
+- La app tiene cuatro pestañas (abajo en el celular, arriba en escritorio):
+  - **Partida**: facciones de la mesa, la tuya y el orador; ronda y fase; qué efectos de la mesa se disparan en la fase actual; puntos de victoria. Se guarda en el dispositivo (localStorage), sin login.
+  - **Acción**: elegís qué vas a hacer (atacar/invadir a alguien, mover, jugar una carta de estrategia, votar una agenda) y te arma la secuencia de pasos con lo tuyo, lo del rival, lo de terceros y los pagarés que pueden aparecer.
+  - **Reglas**: el reglamento completo con los efectos de la mesa marcados en cada paso.
+  - **Facciones**: todo lo de cada facción de la mesa, con links a los pasos donde aplica.
+- La selección de facciones queda en la URL (`?f=sardakk,jolnar`) para compartir la mesa.
 
 Los textos son resúmenes propios, no el texto oficial: ante la duda manda el Living Rules Reference y la hoja de facción. Para revisar ventanas de disparo se usó como referencia el bot [AsyncTI4](https://github.com/AsyncTI4/TI4_map_generator_bot).
 

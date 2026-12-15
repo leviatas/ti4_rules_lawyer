@@ -24,12 +24,12 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/rules', (_req, res) => {
-  res.set('Cache-Control', 'public, max-age=300');
+  res.set('Cache-Control', 'no-cache'); // revalida con ETag: un deploy se ve al instante
   res.json(rules);
 });
 
 app.get('/api/factions', (_req, res) => {
-  res.set('Cache-Control', 'public, max-age=300');
+  res.set('Cache-Control', 'no-cache'); // revalida con ETag: un deploy se ve al instante
   res.json(factions);
 });
 

@@ -11,28 +11,17 @@ interface Props {
   factions: Faction[];
   selected: string[];
   onToggle: (id: string) => void;
-  onClear: () => void;
 }
 
-export function FactionPicker({ factions, selected, onToggle, onClear }: Props) {
+export function FactionPicker({ factions, selected, onToggle }: Props) {
   return (
-    <section className="picker" aria-label="Facciones en juego">
-      <div className="picker-head">
-        <h2>
-          Facciones en juego <span className="count">{selected.length}</span>
-        </h2>
-        {selected.length > 0 && (
-          <button type="button" className="link-btn" onClick={onClear}>
-            Limpiar
-          </button>
-        )}
-      </div>
+    <div className="picker">
       {GROUPS.map((group) => {
         const list = factions.filter((f) => f.expansion === group.id);
         if (!list.length) return null;
         return (
           <div key={group.id} className="picker-group">
-            <h3>{group.label}</h3>
+            <h4>{group.label}</h4>
             <div className="chips">
               {list.map((f) => {
                 const active = selected.includes(f.id);
@@ -55,6 +44,51 @@ export function FactionPicker({ factions, selected, onToggle, onClear }: Props) 
           </div>
         );
       })}
-    </section>
+    </div>
+  );
+}
+
+/** Fila de chips para elegir UNA facción de la mesa (mi facción, rival, orador). */
+export function FactionChoice({
+  factions,
+  value,
+  onChange,
+  allowNone,
+  noneLabel = 'Ninguna',
+}: {
+  factions: Faction[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+  allowNone?: boolean;
+  noneLabel?: string;
+}) {
+  return (
+    <div className="chips" role="radiogroup">
+      {allowNone && (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={value === null}
+          className={`chip${value === null ? ' active' : ''}`}
+          onClick={() => onChange(null)}
+        >
+          {noneLabel}
+        </button>
+      )}
+      {factions.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          role="radio"
+          aria-checked={value === f.id}
+          className={`chip${value === f.id ? ' active' : ''}`}
+          style={{ '--faction': f.color } as CSSProperties}
+          onClick={() => onChange(f.id)}
+        >
+          <span className="dot" />
+          {f.shortName}
+        </button>
+      ))}
+    </div>
   );
 }

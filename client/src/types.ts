@@ -15,7 +15,19 @@ export interface RuleChapter {
   steps: RuleStep[];
 }
 
-export type AbilityKind = 'ability' | 'unit' | 'setup';
+export type AbilityKind =
+  | 'ability'
+  | 'setup'
+  | 'unit'
+  | 'tech'
+  | 'flagship'
+  | 'mech'
+  | 'agent'
+  | 'commander'
+  | 'hero'
+  | 'promissory';
+
+export type Role = 'actor' | 'defender' | 'others';
 
 export interface FactionAbility {
   id: string;
@@ -23,6 +35,10 @@ export interface FactionAbility {
   kind: AbilityKind;
   text: string;
   appliesTo: string[];
+  roles?: Role[];
+  /** Roles distintos para un paso puntual (pisa a `roles` en ese paso). */
+  stepRoles?: Record<string, Role[]>;
+  unlock?: string;
   notes?: Record<string, string>;
 }
 
@@ -36,9 +52,12 @@ export interface Faction {
   abilities: FactionAbility[];
 }
 
-/** Una habilidad de una facción en juego, ubicada en un paso concreto. */
+/** Un efecto de una facción en juego, ubicado en un paso concreto. */
 export interface Interaction {
   faction: Faction;
   ability: FactionAbility;
+  /** Nota del efecto para este paso puntual. */
   note?: string;
+  /** Para pagarés: quién lo puede estar usando. */
+  holder?: string;
 }
