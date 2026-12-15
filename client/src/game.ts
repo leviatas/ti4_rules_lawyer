@@ -6,9 +6,9 @@ import { useCallback, useEffect, useState } from 'react';
 export type Phase = 'strategy' | 'action' | 'status' | 'agenda';
 
 export const PHASES: { id: Phase; label: string; chapter: string }[] = [
-  { id: 'strategy', label: 'Estrategia', chapter: 'strategy' },
-  { id: 'action', label: 'Acción', chapter: 'action' },
-  { id: 'status', label: 'Estado', chapter: 'status' },
+  { id: 'strategy', label: 'Strategy', chapter: 'strategy' },
+  { id: 'action', label: 'Action', chapter: 'action' },
+  { id: 'status', label: 'Status', chapter: 'status' },
   { id: 'agenda', label: 'Agenda', chapter: 'agenda' },
 ];
 
@@ -17,7 +17,7 @@ export interface GameState {
   speaker: string | null;
   round: number;
   phase: Phase;
-  /** Si ya se retiró el token de custodios: habilita la fase de agenda. */
+  /** Si ya se retiró el custodians token: habilita la agenda phase. */
   custodians: boolean;
   goal: number;
   vp: Record<string, number>;

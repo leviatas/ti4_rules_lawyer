@@ -48,7 +48,7 @@ export function FactionPicker({ factions, selected, onToggle }: Props) {
   );
 }
 
-/** Fila de chips para elegir UNA facción de la mesa (mi facción, rival, orador). */
+/** Fila de chips para elegir UNA facción de la mesa (mi facción, rival, speaker). */
 export function FactionChoice({
   factions,
   value,

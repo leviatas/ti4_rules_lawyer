@@ -19,196 +19,196 @@ export const rules: RuleChapter[] = [
         id: 'setup.board',
         title: 'Armar la galaxia',
         text: [
-          'Mecatol Rex va en el centro y se le pone encima el token de custodios. Cada jugador coloca su sistema natal en la posición que le corresponde según la cantidad de jugadores.',
-          'Después, por turnos, los jugadores colocan los sistemas restantes en anillos alrededor de Mecatol Rex. Dos sistemas con agujero de gusano del mismo tipo no deberían quedar adyacentes, y lo mismo vale para dos anomalías.',
+          'Mecatol Rex va en el centro y se le pone encima el custodians token. Cada jugador coloca su home system en la posición que le corresponde según la cantidad de jugadores.',
+          'Después, por turnos, los jugadores colocan los sistemas restantes en anillos alrededor de Mecatol Rex. Dos sistemas con wormhole del mismo tipo no deberían quedar adyacentes, y lo mismo vale para dos anomalies.',
         ],
       },
       {
         id: 'setup.components',
         title: 'Componentes de facción',
         text: [
-          'Cada jugador toma su hoja de facción, sus tecnologías iniciales, unidades iniciales, tokens de mando (3 en la reserva táctica, 3 en la de flota y 2 en la de estrategia), marcadores de control, pagarés de facción y sus líderes (agente, comandante y héroe).',
-          'Además, cada jugador recibe una copia de los pagarés genéricos en su color y roba objetivos secretos: se queda con uno.',
+          'Cada jugador toma su hoja de facción, sus technologies iniciales, units iniciales, command tokens (3 en el tactic pool, 3 en el fleet pool y 2 en el strategy pool), marcadores de control, promissory notes de facción y sus líderes (agent, commander y hero).',
+          'Además, cada jugador recibe una copia de los promissory notes genéricos en su color y roba secret objectives: se queda con uno.',
         ],
       },
     ],
   },
   {
     id: 'strategy',
-    title: 'Fase de estrategia',
-    intro: 'Cada ronda empieza con la elección de cartas de estrategia, que fijan el orden de iniciativa y dan una acción estratégica.',
+    title: 'Strategy phase',
+    intro: 'Cada ronda empieza con la elección de strategy cards, que fijan el initiative order y dan una strategic action.',
     steps: [
       {
         id: 'strategy.start',
         title: 'Inicio de la fase',
-        text: ['Cualquier efecto "al inicio de la fase de estrategia" se resuelve antes de que el orador elija.'],
+        text: ['Cualquier efecto "al inicio de la strategy phase" se resuelve antes de que el speaker elija.'],
       },
       {
         id: 'strategy.pick',
-        title: 'Elegir cartas de estrategia',
+        title: 'Elegir strategy cards',
         text: [
-          'Empezando por el orador y siguiendo en sentido horario, cada jugador elige una carta de estrategia. Con 3 o 4 jugadores, se hace una segunda vuelta y cada uno termina con dos cartas.',
-          'Al terminar, se pone 1 bien comercial sobre cada carta que nadie eligió; quien la tome en una ronda futura se lleva esos bienes.',
+          'Empezando por el speaker y siguiendo en sentido horario, cada jugador elige una strategy card. Con 3 o 4 jugadores, se hace una segunda vuelta y cada uno termina con dos cartas.',
+          'Al terminar, se pone 1 trade good sobre cada carta que nadie eligió; quien la tome en una ronda futura se lleva esos trade goods.',
         ],
       },
       {
         id: 'strategy.initiative',
-        title: 'Orden de iniciativa',
+        title: 'Initiative order',
         text: [
-          'El número de la carta de estrategia define el orden de iniciativa: juega primero quien tenga el número más bajo. Con dos cartas, cuenta la de número menor.',
-          'Ese orden se usa durante la fase de acción y en la fase de estado.',
+          'El número de la strategy card define el initiative order: juega primero quien tenga el número más bajo. Con dos cartas, cuenta la de número menor.',
+          'Ese orden se usa durante la action phase y en la status phase.',
         ],
       },
     ],
   },
   {
     id: 'action',
-    title: 'Fase de acción',
-    intro: 'En orden de iniciativa, cada jugador hace una acción por turno hasta que todos pasan.',
+    title: 'Action phase',
+    intro: 'En initiative order, cada jugador hace una acción por turno hasta que todos pasan.',
     steps: [
       {
         id: 'action.turn',
         title: 'Turnos y tipos de acción',
         text: [
           'En su turno, el jugador activo hace una sola acción: táctica, estratégica o de componente. Si no quiere o no puede, pasa.',
-          'No se puede pasar mientras se tenga una carta de estrategia sin usar: primero hay que hacer su acción estratégica.',
+          'No se puede pasar mientras se tenga una strategy card sin usar: primero hay que hacer su strategic action.',
         ],
       },
       {
         id: 'action.strategic',
-        title: 'Acción estratégica',
+        title: 'Strategic action',
         text: [
-          'El jugador activo resuelve la habilidad principal de una de sus cartas de estrategia y la da vuelta. Después, en orden horario, los demás pueden resolver la habilidad secundaria gastando 1 token de su reserva de estrategia (salvo que la carta diga otra cosa).',
+          'El jugador activo resuelve la habilidad principal de una de sus strategy cards y la da vuelta. Después, en orden horario, los demás pueden resolver la habilidad secundaria gastando 1 token de su strategy pool (salvo que la carta diga otra cosa).',
         ],
       },
       {
         id: 'action.component',
-        title: 'Acción de componente',
+        title: 'Component action',
         text: [
-          'Es una habilidad que dice "ACCIÓN:" y está en una carta de acción, una tecnología, un pagaré, un líder, una reliquia, una hoja de facción u otro componente. Usarla consume el turno.',
+          'Es una habilidad que dice "ACCIÓN:" y está en una action card, una technology, un promissory note, un líder, una relic, una hoja de facción u otro componente. Usarla consume el turno.',
         ],
       },
       {
         id: 'action.pass',
         title: 'Pasar',
         text: [
-          'Quien pasa no hace más acciones esta ronda, aunque todavía puede resolver habilidades secundarias de cartas de estrategia y jugar efectos que no sean acciones.',
-          'Cuando todos pasaron, la fase de acción termina.',
+          'Quien pasa no hace más acciones esta ronda, aunque todavía puede resolver habilidades secundarias de strategy cards y jugar efectos que no sean acciones.',
+          'Cuando todos pasaron, la action phase termina.',
         ],
       },
     ],
   },
   {
     id: 'cards',
-    title: 'Cartas de estrategia',
-    intro: 'Resumen de la habilidad principal y la secundaria de cada carta. La secundaria cuesta 1 token de estrategia salvo que se indique.',
+    title: 'Strategy cards',
+    intro: 'Resumen de la habilidad principal y la secundaria de cada carta. La secundaria cuesta 1 token del strategy pool salvo que se indique.',
     steps: [
       {
         id: 'card.leadership',
-        title: '1 · Liderazgo',
+        title: '1 · Leadership',
         text: [
-          'Principal: ganás 3 tokens de mando y además podés gastar influencia para ganar más (1 token cada 3 de influencia).',
-          'Secundaria: gastar influencia para ganar tokens (1 cada 3). Esta secundaria no cuesta token de estrategia.',
+          'Principal: ganás 3 command tokens y además podés gastar influence para ganar más (1 token cada 3 de influence).',
+          'Secundaria: gastar influence para ganar tokens (1 cada 3). Esta secundaria no cuesta token del strategy pool.',
         ],
       },
       {
         id: 'card.diplomacy',
-        title: '2 · Diplomacia',
+        title: '2 · Diplomacy',
         text: [
-          'Principal: elegís un sistema (que no sea Mecatol Rex) que contenga un planeta tuyo; cada otro jugador pone un token de su reserva en ese sistema. Después preparás hasta 2 planetas agotados.',
+          'Principal: elegís un sistema (que no sea Mecatol Rex) que contenga un planeta tuyo; cada otro jugador pone un command token de sus reinforcements en ese sistema. Después preparás hasta 2 planetas agotados.',
           'Secundaria: preparar hasta 2 planetas agotados.',
         ],
       },
       {
         id: 'card.politics',
-        title: '3 · Política',
+        title: '3 · Politics',
         text: [
-          'Principal: elegís un nuevo orador, robás 2 cartas de acción y mirás las 2 cartas de arriba del mazo de agendas, devolviendo cada una arriba o abajo.',
-          'Secundaria: robar 2 cartas de acción.',
+          'Principal: elegís un nuevo speaker, robás 2 action cards y mirás las 2 cartas de arriba del mazo de agendas, devolviendo cada una arriba o abajo.',
+          'Secundaria: robar 2 action cards.',
         ],
       },
       {
         id: 'card.construction',
-        title: '4 · Construcción',
+        title: '4 · Construction',
         text: [
-          'Principal: colocás 1 SDP o 1 muelle espacial en un planeta tuyo, y podés colocar 1 SDP adicional en un planeta tuyo.',
-          'Secundaria: colocar 1 SDP o 1 muelle espacial en un planeta tuyo; además ponés un token de tu reserva en ese sistema.',
+          'Principal: colocás 1 PDS o 1 space dock en un planeta tuyo, y podés colocar 1 PDS adicional en un planeta tuyo.',
+          'Secundaria: colocar 1 PDS o 1 space dock en un planeta tuyo; además ponés un command token de tus reinforcements en ese sistema.',
         ],
       },
       {
         id: 'card.trade',
-        title: '5 · Comercio',
+        title: '5 · Trade',
         text: [
-          'Principal: ganás 3 bienes comerciales, reponés tus mercancías y podés elegir jugadores que también repongan las suyas sin pagar la secundaria.',
-          'Secundaria: reponer mercancías.',
+          'Principal: ganás 3 trade goods, reponés tus commodities y podés elegir jugadores que también repongan las suyas sin pagar la secundaria.',
+          'Secundaria: reponer commodities.',
         ],
       },
       {
         id: 'card.warfare',
-        title: '6 · Guerra',
+        title: '6 · Warfare',
         text: [
-          'Principal: retirás 1 de tus tokens de mando del tablero y lo ponés en cualquier reserva; después podés redistribuir tus tokens.',
-          'Secundaria: resolver la habilidad de producción de 1 muelle espacial en tu sistema natal (no hace falta activarlo).',
+          'Principal: retirás 1 de tus command tokens del tablero y lo ponés en cualquier pool; después podés redistribuir tus tokens.',
+          'Secundaria: resolver la habilidad de Production de 1 space dock en tu home system (no hace falta activarlo).',
         ],
       },
       {
         id: 'card.technology',
-        title: '7 · Tecnología',
+        title: '7 · Technology',
         text: [
-          'Principal: investigás 1 tecnología, y podés gastar 6 recursos para investigar otra.',
-          'Secundaria: gastar 4 recursos para investigar 1 tecnología.',
+          'Principal: investigás 1 technology, y podés gastar 6 resources para investigar otra.',
+          'Secundaria: gastar 4 resources para investigar 1 technology.',
         ],
       },
       {
         id: 'card.imperial',
         title: '8 · Imperial',
         text: [
-          'Principal: podés anotarte inmediatamente un objetivo público si cumplís sus requisitos. Después ganás 1 punto si controlás Mecatol Rex; si no, robás 1 objetivo secreto.',
-          'Secundaria: robar 1 objetivo secreto.',
+          'Principal: podés anotarte inmediatamente un public objective si cumplís sus requisitos. Después ganás 1 punto si controlás Mecatol Rex; si no, robás 1 secret objective.',
+          'Secundaria: robar 1 secret objective.',
         ],
       },
     ],
   },
   {
     id: 'tactical',
-    title: 'Acción táctica',
-    intro: 'La acción principal del juego: activar un sistema y resolver, en orden, movimiento, combate espacial, invasión y producción.',
+    title: 'Tactical action',
+    intro: 'La acción principal del juego: activar un sistema y resolver, en orden, movement, space combat, invasion y Production.',
     steps: [
       {
         id: 'tactical.activation',
-        title: '1 · Activación',
+        title: '1 · Activation',
         text: [
-          'Ponés un token de tu reserva táctica en un sistema que no tenga ya un token tuyo. Ese es el sistema activo.',
+          'Ponés un token de tu tactic pool en un sistema que no tenga ya un token tuyo. Ese es el sistema activo.',
           'No podés activar un sistema que ya tenga tu token, ni siquiera para producir.',
         ],
       },
       {
         id: 'tactical.movement',
-        title: '2 · Movimiento',
+        title: '2 · Movement',
         text: [
-          'Podés mover al sistema activo cualquier cantidad de naves que estén en sistemas sin tu token de mando, siempre que su valor de movimiento alcance para llegar.',
-          'Una nave no puede atravesar sistemas con naves enemigas (sí terminar el movimiento ahí). Las naves con capacidad pueden llevar cazas y fuerzas terrestres; las fuerzas terrestres pueden subir en el sistema activo, en el de partida o en sistemas sin tu token por los que pase la nave.',
+          'Podés mover al sistema activo cualquier cantidad de ships que estén en sistemas sin tu command token, siempre que su valor de movement alcance para llegar.',
+          'Una ship no puede atravesar sistemas con ships enemigas (sí terminar el movement ahí). Las ships con capacity pueden llevar fighters y ground forces; las ground forces pueden subir en el sistema activo, en el de partida o en sistemas sin tu token por los que pase la ship.',
         ],
       },
       {
         id: 'tactical.space-cannon-offense',
-        title: '2b · Cañón espacial ofensivo',
+        title: '2b · Space Cannon Offense',
         text: [
-          'Después del movimiento, los jugadores con unidades con Cañón espacial (como los SDP) en el sistema activo, o en sistemas adyacentes si tienen alcance, pueden disparar contra las naves del otro jugador en el sistema activo.',
+          'Después del movement, los jugadores con units con Space Cannon (como los PDS) en el sistema activo, o en sistemas adyacentes si tienen alcance, pueden disparar contra las ships del otro jugador en el sistema activo.',
         ],
       },
       {
         id: 'space-combat.start',
-        title: '3 · Combate espacial: inicio',
+        title: '3 · Space combat: inicio',
         text: [
-          'Si en el sistema activo hay naves de dos jugadores, hay combate espacial. Los efectos "al inicio del combate espacial" se resuelven antes de la primera ronda.',
+          'Si en el sistema activo hay ships de dos jugadores, hay space combat. Los efectos "al inicio del space combat" se resuelven antes de la primera ronda.',
         ],
       },
       {
         id: 'space-combat.afb',
-        title: '3a · Barrera antiaérea',
+        title: '3a · Anti-Fighter Barrage',
         text: [
-          'Sólo en la primera ronda: las unidades con Barrera antiaérea tiran contra los cazas enemigos. Cada impacto destruye un caza; los impactos que sobran se pierden.',
+          'Sólo en la primera ronda: las units con Anti-Fighter Barrage tiran contra los fighters enemigos. Cada hit destruye un fighter; los hits que sobran se pierden.',
         ],
       },
       {
@@ -222,97 +222,97 @@ export const rules: RuleChapter[] = [
         id: 'space-combat.rolls',
         title: '3c · Tirar dados',
         text: [
-          'Cada jugador tira un dado por cada nave (algunas tiran más de uno). Cada resultado igual o mayor al valor de combate de la nave es un impacto.',
+          'Cada jugador tira un dado por cada ship (algunas tiran más de uno). Cada resultado igual o mayor al valor de combate de la ship es un hit.',
         ],
       },
       {
         id: 'space-combat.hits',
-        title: '3d · Asignar impactos',
+        title: '3d · Asignar hits',
         text: [
-          'Cada jugador asigna los impactos que recibió a sus propias naves. Una nave con Soportar daño puede anular un impacto dándose vuelta como dañada; si no, queda destruida.',
+          'Cada jugador asigna los hits que recibió a sus propias ships. Una ship con Sustain Damage puede anular un hit dándose vuelta como dañada; si no, queda destruida.',
         ],
       },
       {
         id: 'space-combat.round-end',
         title: '3e · Fin de la ronda y retirada',
         text: [
-          'Si alguien anunció retirada, mueve todas sus naves a un sistema adyacente que tenga sus unidades o un planeta suyo (y que no tenga naves enemigas), y pone ahí un token de su reserva.',
-          'Si los dos jugadores siguen teniendo naves, se juega otra ronda.',
+          'Si alguien anunció retirada, mueve todas sus ships a un sistema adyacente que tenga sus units o un planeta suyo (y que no tenga ships enemigas), y pone ahí un command token de sus reinforcements.',
+          'Si los dos jugadores siguen teniendo ships, se juega otra ronda.',
         ],
       },
       {
         id: 'combat.end',
         title: 'Fin de un combate (espacial o terrestre)',
         text: [
-          'El combate termina cuando uno o ambos jugadores no tienen unidades participando. Gana quien conserva unidades; si nadie, no hay ganador.',
-          'Las unidades destruidas vuelven a los refuerzos de su dueño.',
+          'El combate termina cuando uno o ambos jugadores no tienen units participando. Gana quien conserva units; si nadie, no hay ganador.',
+          'Las units destruidas vuelven a los reinforcements de su dueño.',
         ],
       },
       {
         id: 'invasion.bombardment',
-        title: '4a · Bombardeo',
+        title: '4a · Bombardment',
         text: [
-          'Las unidades con Bombardeo en el sistema activo pueden tirar contra un planeta y destruir fuerzas terrestres. No se puede bombardear planetas con escudo planetario (salvo con War Sun).',
+          'Las units con Bombardment en el sistema activo pueden tirar contra un planeta y destruir ground forces. No se puede bombardear planetas con Planetary Shield (salvo con War Sun).',
         ],
       },
       {
         id: 'invasion.commit',
-        title: '4b · Desembarcar fuerzas terrestres',
+        title: '4b · Desembarcar ground forces',
         text: [
-          'Podés bajar fuerzas terrestres desde tus naves en el sistema activo a uno o más planetas de ese sistema.',
+          'Podés bajar ground forces desde tus ships en el sistema activo a uno o más planetas de ese sistema.',
         ],
       },
       {
         id: 'invasion.space-cannon-defense',
-        title: '4c · Cañón espacial defensivo',
+        title: '4c · Space Cannon Defense',
         text: [
-          'Las unidades con Cañón espacial en un planeta invadido pueden disparar contra las fuerzas terrestres que acaban de desembarcar ahí.',
+          'Las units con Space Cannon en un planeta invadido pueden disparar contra las ground forces que acaban de desembarcar ahí.',
         ],
       },
       {
         id: 'ground-combat.start',
-        title: '4d · Combate terrestre: inicio',
+        title: '4d · Ground combat: inicio',
         text: [
-          'Si en un planeta hay fuerzas terrestres de dos jugadores, se resuelve un combate terrestre. Los efectos "al inicio del combate terrestre" van antes de la primera ronda.',
+          'Si en un planeta hay ground forces de dos jugadores, se resuelve un ground combat. Los efectos "al inicio del ground combat" van antes de la primera ronda.',
         ],
       },
       {
         id: 'ground-combat.round-start',
         title: '4e · Inicio de cada ronda terrestre',
-        text: ['Se resuelven los efectos "al inicio de una ronda de combate terrestre", antes de tirar dados.'],
+        text: ['Se resuelven los efectos "al inicio de una ronda de ground combat", antes de tirar dados.'],
       },
       {
         id: 'ground-combat.rolls',
-        title: '4f · Tiradas e impactos terrestres',
+        title: '4f · Tiradas y hits terrestres',
         text: [
-          'Como en el espacio: cada jugador tira un dado por cada fuerza terrestre, cuenta impactos y los asigna a sus propias unidades. No hay retirada.',
+          'Como en el espacio: cada jugador tira un dado por cada ground force, cuenta hits y los asigna a sus propias units. No hay retirada.',
         ],
       },
       {
         id: 'ground-combat.round-end',
         title: '4g · Fin de cada ronda terrestre',
-        text: ['Se resuelven los efectos "al final de una ronda de combate terrestre". Si ambos conservan fuerzas, otra ronda.'],
+        text: ['Se resuelven los efectos "al final de una ronda de ground combat". Si ambos conservan fuerzas, otra ronda.'],
       },
       {
         id: 'invasion.control',
         title: '4h · Tomar control del planeta',
         text: [
-          'Si al final de la invasión tenés fuerzas terrestres en un planeta que no controlabas, ganás su control: ponés tu marcador y lo tomás agotado. Las unidades estructurales (SDP, muelles) de otro jugador que quedaran en el planeta se destruyen.',
+          'Si al final de la invasion tenés ground forces en un planeta que no controlabas, ganás su control: ponés tu marcador y lo tomás agotado. Las structures (PDS, space docks) de otro jugador que quedaran en el planeta se destruyen.',
           'Con Prophecy of Kings, la primera vez que ganás un planeta que nadie controlaba, lo explorás.',
         ],
       },
       {
         id: 'tactical.production',
-        title: '5 · Producción',
+        title: '5 · Production',
         text: [
-          'Podés usar la habilidad Producción de cada unidad tuya en el sistema activo. El valor de Producción es cuántas unidades se pueden construir; hay que pagar su costo en recursos.',
-          'Las naves aparecen en el espacio del sistema activo y las fuerzas terrestres en el planeta del muelle espacial. No podés producir naves en un sistema con naves enemigas.',
+          'Podés usar la habilidad Production de cada unit tuya en el sistema activo. El valor de Production es cuántas units se pueden construir; hay que pagar su costo en resources.',
+          'Las ships aparecen en el espacio del sistema activo y las ground forces en el planeta del space dock. No podés producir ships en un sistema con ships enemigas.',
         ],
       },
       {
         id: 'tactical.end',
-        title: 'Fin de la acción táctica',
-        text: ['Se resuelven los efectos "después de resolver una acción táctica".'],
+        title: 'Fin de la tactical action',
+        text: ['Se resuelven los efectos "después de resolver una tactical action".'],
       },
     ],
   },
@@ -323,168 +323,168 @@ export const rules: RuleChapter[] = [
     steps: [
       {
         id: 'concept.adjacency',
-        title: 'Adyacencia y agujeros de gusano',
+        title: 'Adyacencia y wormholes',
         text: [
-          'Dos sistemas son adyacentes si sus hexágonos comparten un lado. Además, todos los sistemas con agujero de gusano del mismo tipo (alfa con alfa, beta con beta) son adyacentes entre sí.',
+          'Dos sistemas son adyacentes si sus hexágonos comparten un lado. Además, todos los sistemas con wormhole del mismo tipo (alfa con alfa, beta con beta) son adyacentes entre sí.',
         ],
       },
       {
         id: 'concept.anomalies',
-        title: 'Anomalías',
+        title: 'Anomalies',
         text: [
-          'Cinturón de asteroides: las naves no pueden entrar ni atravesarlo. Supernova: igual, no se puede entrar ni atravesar.',
-          'Nebulosa: una nave sólo puede entrar si es el sistema activo, y las que empiezan ahí tienen movimiento 1. El defensor en una nebulosa suma +1 a sus tiradas de combate.',
-          'Grieta gravitatoria: las naves que salen de ella o la atraviesan ganan +1 de movimiento, pero tiran un dado y con 1-3 se destruyen.',
+          'Cinturón de asteroides: las ships no pueden entrar ni atravesarlo. Supernova: igual, no se puede entrar ni atravesar.',
+          'Nebula: una ship sólo puede entrar si es el sistema activo, y las que empiezan ahí tienen move 1. El defensor en una nebula suma +1 a sus tiradas de combate.',
+          'Gravity rift: las ships que salen de uno o lo atraviesan ganan +1 de movement, pero tiran un dado y con 1-3 se destruyen.',
         ],
       },
       {
         id: 'concept.fleet-pool',
-        title: 'Reserva de flota y límite de naves',
+        title: 'Fleet pool y límite de ships',
         text: [
-          'La cantidad de naves que no son cazas que podés tener en un mismo sistema es igual a la cantidad de tokens en tu reserva de flota. Si te pasás, elegís y retirás el exceso.',
+          'La cantidad de ships que no son fighters que podés tener en un mismo sistema es igual a la cantidad de tokens en tu fleet pool. Si te pasás, elegís y retirás el exceso.',
         ],
       },
       {
         id: 'concept.capacity',
-        title: 'Capacidad',
+        title: 'Capacity',
         text: [
-          'Cada nave con capacidad puede transportar esa cantidad de cazas y fuerzas terrestres. Los cazas y las fuerzas terrestres en el espacio que superen la capacidad de un sistema se retiran.',
+          'Cada ship con capacity puede transportar esa cantidad de fighters y ground forces. Los fighters y las ground forces en el espacio que superen la capacity de un sistema se retiran.',
         ],
       },
       {
         id: 'concept.transactions',
-        title: 'Transacciones y vecinos',
+        title: 'Transactions y vecinos',
         text: [
-          'Durante tu turno podés hacer una transacción con cada vecino: intercambiar bienes comerciales, mercancías, pagarés y fragmentos de reliquia. Los acuerdos verbales no obligan.',
-          'Son vecinos los jugadores con unidades o planetas en sistemas adyacentes entre sí o en el mismo sistema. Las mercancías recibidas se convierten en bienes comerciales.',
+          'Durante tu turno podés hacer una transaction con cada vecino: intercambiar trade goods, commodities, promissory notes y fragmentos de relic. Los acuerdos verbales no obligan.',
+          'Son vecinos los jugadores con units o planetas en sistemas adyacentes entre sí o en el mismo sistema. Las commodities recibidas se convierten en trade goods.',
         ],
       },
       {
         id: 'concept.action-cards',
-        title: 'Cartas de acción y límite de mano',
+        title: 'Action cards y límite de mano',
         text: [
-          'El límite de mano es 7 cartas de acción; si tenés más, descartás hasta 7. Se roban principalmente en la fase de estado y con la carta Política.',
+          'El límite de mano es 7 action cards; si tenés más, descartás hasta 7. Se roban principalmente en la status phase y con la carta Politics.',
         ],
       },
       {
         id: 'concept.technology',
-        title: 'Investigar tecnología',
+        title: 'Investigar technology',
         text: [
-          'Para investigar una tecnología necesitás tener una tecnología del mismo color por cada símbolo de prerrequisito que tenga. Los planetas con especialidad tecnológica pueden usarse para ignorar un prerrequisito de ese color.',
-          'Las mejoras de unidad reemplazan a la unidad base en tu hoja de facción.',
+          'Para investigar una technology necesitás tener una technology del mismo color por cada símbolo de prerrequisito que tenga. Los planetas con especialidad tecnológica pueden usarse para ignorar un prerrequisito de ese color.',
+          'Las unit upgrades reemplazan a la unit base en tu hoja de facción.',
         ],
       },
       {
         id: 'concept.custodians',
-        title: 'Token de custodios y Mecatol Rex',
+        title: 'Custodians token y Mecatol Rex',
         text: [
-          'Para desembarcar fuerzas terrestres en Mecatol Rex mientras el token de custodios está ahí, tenés que gastar 6 de influencia. El que retira el token gana 1 punto de victoria y desde la ronda siguiente se juega la fase de agenda.',
+          'Para desembarcar ground forces en Mecatol Rex mientras el custodians token está ahí, tenés que gastar 6 de influence. El que retira el token gana 1 victory point y desde la ronda siguiente se juega la agenda phase.',
         ],
       },
       {
         id: 'concept.exploration',
-        title: 'Exploración (PoK)',
+        title: 'Exploration (PoK)',
         text: [
-          'Cuando ganás el control de un planeta que nadie había controlado, robás una carta del mazo de exploración de su tipo (cultural, peligroso o industrial) y la resolvés. Los sistemas frontera se exploran con un token cuando una nave tuya entra en ellos.',
-          'Los fragmentos de reliquia se juntan para cambiarlos por reliquias.',
+          'Cuando ganás el control de un planeta que nadie había controlado, robás una carta del mazo de exploration de su tipo (cultural, peligroso o industrial) y la resolvés. Los sistemas frontier se exploran con un token cuando una ship tuya entra en ellos.',
+          'Los fragmentos de relic se juntan para cambiarlos por relics.',
         ],
       },
       {
         id: 'concept.leaders',
         title: 'Líderes (PoK)',
         text: [
-          'Cada facción tiene un agente (se agota al usarlo y se prepara en la fase de estado), un comandante (se desbloquea cumpliendo una condición y queda siempre activo) y un héroe (se desbloquea con 3 objetivos cumplidos y se purga al usarlo).',
+          'Cada facción tiene un agent (se agota al usarlo y se prepara en la status phase), un commander (se desbloquea cumpliendo una condición y queda siempre activo) y un hero (se desbloquea con 3 objetivos cumplidos y se purga al usarlo).',
         ],
       },
       {
         id: 'concept.capture',
-        title: 'Capturar unidades',
+        title: 'Capturar units',
         text: [
-          'Una unidad capturada se pone sobre la hoja de facción de quien la captura. No puede usarse; si es una nave o fuerza terrestre vuelve a su dueño cuando el captor la libera.',
+          'Una unit capturada se pone sobre la hoja de facción de quien la captura. No puede usarse; si es una ship o ground force vuelve a su dueño cuando el captor la libera.',
         ],
       },
       {
         id: 'concept.victory',
         title: 'Ganar la partida',
         text: [
-          'Gana el primer jugador en llegar a 10 puntos de victoria (14 en la variante larga). Si varios llegan a la vez en la fase de estado, gana el que tenga mejor orden de iniciativa.',
+          'Gana el primer jugador en llegar a 10 victory points (14 en la variante larga). Si varios llegan a la vez en la status phase, gana el que tenga mejor initiative order.',
         ],
       },
     ],
   },
   {
     id: 'status',
-    title: 'Fase de estado',
+    title: 'Status phase',
     intro: 'Mantenimiento entre rondas, en este orden.',
     steps: [
       {
         id: 'status.start',
         title: 'Inicio de la fase',
-        text: ['Se resuelven los efectos "al inicio de la fase de estado".'],
+        text: ['Se resuelven los efectos "al inicio de la status phase".'],
       },
       {
         id: 'status.score',
         title: '1 · Anotar objetivos',
         text: [
-          'En orden de iniciativa, cada jugador puede anotarse 1 objetivo público y 1 objetivo secreto cuyos requisitos cumpla. Para anotarse objetivos públicos tenés que controlar todos los planetas de tu sistema natal.',
+          'En initiative order, cada jugador puede anotarse 1 public objective y 1 secret objective cuyos requisitos cumpla. Para anotarse public objectives tenés que controlar todos los planetas de tu home system.',
         ],
       },
       {
         id: 'status.reveal',
-        title: '2 · Revelar objetivo público',
-        text: ['El orador revela el siguiente objetivo público.'],
+        title: '2 · Revelar public objective',
+        text: ['El speaker revela el siguiente public objective.'],
       },
       {
         id: 'status.draw-action-cards',
-        title: '3 · Robar cartas de acción',
-        text: ['Cada jugador roba 1 carta de acción.'],
+        title: '3 · Robar action cards',
+        text: ['Cada jugador roba 1 action card.'],
       },
       {
         id: 'status.remove-tokens',
-        title: '4 · Retirar tokens de mando',
-        text: ['Cada jugador retira sus tokens de mando del tablero y los devuelve a sus refuerzos.'],
+        title: '4 · Retirar command tokens',
+        text: ['Cada jugador retira sus command tokens del tablero y los devuelve a sus reinforcements.'],
       },
       {
         id: 'status.gain-tokens',
         title: '5 · Ganar y redistribuir tokens',
-        text: ['Cada jugador gana 2 tokens de mando y puede redistribuir todos sus tokens entre las reservas táctica, de flota y de estrategia.'],
+        text: ['Cada jugador gana 2 command tokens y puede redistribuir todos sus tokens entre tactic pool, fleet pool y strategy pool.'],
       },
       {
         id: 'status.ready',
         title: '6-8 · Preparar, reparar y devolver cartas',
         text: [
-          'Se preparan las cartas agotadas (planetas, tecnologías, agentes), se reparan las unidades dañadas y se devuelven las cartas de estrategia al área común.',
+          'Se preparan las cartas agotadas (planetas, technologies, agents), se reparan las units dañadas y se devuelven las strategy cards al área común.',
         ],
       },
       {
         id: 'status.end',
         title: 'Fin de la fase',
-        text: ['Se resuelven los efectos "al final de la fase de estado". Si el token de custodios ya no está en Mecatol Rex, sigue la fase de agenda; si no, empieza una nueva ronda.'],
+        text: ['Se resuelven los efectos "al final de la status phase". Si el custodians token ya no está en Mecatol Rex, sigue la agenda phase; si no, empieza una nueva ronda.'],
       },
     ],
   },
   {
     id: 'agenda',
-    title: 'Fase de agenda',
-    intro: 'Se juega a partir de la ronda siguiente a que se retire el token de custodios. Se resuelven dos agendas.',
+    title: 'Agenda phase',
+    intro: 'Se juega a partir de la ronda siguiente a que se retire el custodians token. Se resuelven dos agendas.',
     steps: [
       {
         id: 'agenda.reveal',
         title: '1 · Revelar agenda',
-        text: ['El orador revela la carta de arriba del mazo de agendas y la lee en voz alta, con sus posibles resultados.'],
+        text: ['El speaker revela la carta de arriba del mazo de agendas y la lee en voz alta, con sus posibles resultados.'],
       },
       {
         id: 'agenda.vote',
         title: '2 · Votar',
         text: [
-          'Empezando por el jugador a la izquierda del orador y terminando con el orador, cada uno vota por un resultado agotando planetas: cada planeta da votos iguales a su influencia. También se puede abstener.',
+          'Empezando por el jugador a la izquierda del speaker y terminando con el speaker, cada uno vota por un resultado agotando planetas: cada planeta da votes iguales a su influence. También se puede abstener.',
         ],
       },
       {
         id: 'agenda.resolve',
         title: '3 · Resolver el resultado',
         text: [
-          'Gana el resultado con más votos; en caso de empate decide el orador. Las leyes quedan en juego; las directivas se resuelven y se descartan.',
+          'Gana el resultado con más votes; en caso de empate decide el speaker. Las laws quedan en juego; las directives se resuelven y se descartan.',
           'Después de las dos agendas, se preparan todos los planetas.',
         ],
       },
