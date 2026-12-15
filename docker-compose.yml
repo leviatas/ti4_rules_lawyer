@@ -1,0 +1,30 @@
+services:
+  server:
+    build: ./server
+    environment:
+      PORT: 4000
+    restart: unless-stopped
+
+  client:
+    build: ./client
+    ports:
+      # Sólo en loopback: desde afuera se entra por el túnel de Cloudflare.
+      - "127.0.0.1:${CLIENT_PORT:-8210}:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # Expone la app a internet por un Cloudflare Tunnel (conexión saliente, sin
+  # abrir puertos). Sólo se levanta con el profile "cloudflare": en el server
+  # se activa con COMPOSE_PROFILES=cloudflare en el .env, así deploy.sh no
+  # necesita pasar --profile.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - client
+    restart: unless-stopped
+    profiles:
+      - cloudflare

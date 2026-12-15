@@ -1,0 +1,33 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # Dos pushes seguidos hacen dos deploys en fila, nunca dos
+  # `docker compose up --build` pisándose.
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Corre en el runner self-hosted instalado en el mismo servidor: no hay
+    # host, usuario ni llave SSH guardados en GitHub ni en el repo.
+    runs-on: self-hosted
+    timeout-minutes: 40 # los builds en ARM son lentos
+    steps:
+      # Sin checkout a propósito: se trabaja sobre el clon que vive en
+      # DEPLOY_DIR, que es el que tiene el .env con el token del túnel.
+      - name: Deploy con deploy.sh
+        run: |
+          DEPLOY_DIR="${{ vars.DEPLOY_DIR }}"
+          DEPLOY_DIR="${DEPLOY_DIR:-$HOME/proyectos/MisProyectos/ti4_rules_lawyer}"
+          if [ ! -d "$DEPLOY_DIR/.git" ]; then
+            echo "::error::No existe un repo git en $DEPLOY_DIR. Configurá la variable DEPLOY_DIR en GitHub (Settings → Secrets and variables → Actions → Variables)."
+            exit 1
+          fi
+          cd "$DEPLOY_DIR"
+          chmod +x ./deploy.sh
+          ./deploy.sh

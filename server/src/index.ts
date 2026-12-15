@@ -1,0 +1,43 @@
+import express from 'express';
+import { readFileSync } from 'node:fs';
+import { validateData } from './checkData.js';
+import { factions } from './data/factions.js';
+import { rules } from './data/rules.js';
+
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
+
+// Un contenido roto (una habilidad que apunta a un paso que no existe) tiene que
+// frenar el arranque, no aparecer como una llamada huérfana en la UI.
+const errors = validateData();
+if (errors.length) {
+  console.error('Contenido inválido:\n' + errors.join('\n'));
+  process.exit(1);
+}
+
+const app = express();
+app.disable('x-powered-by');
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, version });
+});
+
+app.get('/api/rules', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json(rules);
+});
+
+app.get('/api/factions', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json(factions);
+});
+
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'No encontrado' });
+});
+
+const port = Number(process.env.PORT ?? 4000);
+app.listen(port, () => {
+  console.log(`ti4-rules-lawyer server v${version} escuchando en :${port}`);
+});
