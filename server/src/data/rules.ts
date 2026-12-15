@@ -134,6 +134,13 @@ export const rules: RuleChapter[] = [
           'Principal: colocás 1 PDS o 1 space dock en un planeta tuyo, y podés colocar 1 PDS adicional en un planeta tuyo.',
           'Secundaria: colocar 1 PDS o 1 space dock en un planeta tuyo; además ponés un command token de tus reinforcements en ese sistema.',
         ],
+        variant: {
+          expansion: 'te',
+          text: [
+            'Principal (Thunder\'s Edge): colocás 1 structure en un planeta tuyo o usás la Production de 1 de tus space docks; después colocás 1 structure más en un planeta tuyo.',
+            'Secundaria (Thunder\'s Edge): gastás 1 token del strategy pool para colocar 1 structure en un planeta tuyo. Ya no se pone un command token en ese sistema.',
+          ],
+        },
       },
       {
         id: 'card.trade',
@@ -150,6 +157,13 @@ export const rules: RuleChapter[] = [
           'Principal: retirás 1 de tus command tokens del tablero y lo ponés en cualquier pool; después podés redistribuir tus tokens.',
           'Secundaria: resolver la habilidad de Production de 1 space dock en tu home system (no hace falta activarlo).',
         ],
+        variant: {
+          expansion: 'te',
+          text: [
+            'Principal (Thunder\'s Edge): hacés una tactical action en cualquier sistema sin poner command token, aunque ya tenga uno tuyo; el sistema igual cuenta como activado. Podés redistribuir tus command tokens antes y después.',
+            'Secundaria (Thunder\'s Edge): gastás 1 token del strategy pool para usar la Production de todas tus units en tu home system.',
+          ],
+        },
       },
       {
         id: 'card.technology',
@@ -334,7 +348,16 @@ export const rules: RuleChapter[] = [
         text: [
           'Cinturón de asteroides: las ships no pueden entrar ni atravesarlo. Supernova: igual, no se puede entrar ni atravesar.',
           'Nebula: una ship sólo puede entrar si es el sistema activo, y las que empiezan ahí tienen move 1. El defensor en una nebula suma +1 a sus tiradas de combate.',
-          'Gravity rift: las ships que salen de uno o lo atraviesan ganan +1 de movement, pero tiran un dado y con 1-3 se destruyen.',
+          'Gravity rift: las ships que salen de uno o lo atraviesan ganan +1 de movement (una sola vez aunque atraviesen varios), pero cada una tira un dado y con 1-3 se retira del tablero junto con lo que transporta. También se tira al retirarse a través de uno.',
+        ],
+      },
+      {
+        id: 'concept.entropic-scar',
+        title: 'Entropic Scar (Thunder\'s Edge)',
+        expansion: 'te',
+        text: [
+          'Anomaly nueva. Ninguna unit ability (Sustain Damage, Production, Planetary Shield, Space Cannon, Bombardment, Deploy, Anti-Fighter Barrage) se puede usar ni por units que estén adentro ni contra ellas. Las habilidades de texto de las cartas sí funcionan.',
+          'Si un wormhole se fuera a colocar en una Entropic Scar, se descarta. Al inicio de la status phase, quien tenga ships en una Entropic Scar puede gastar 1 token de su strategy pool para ganar una de sus technologies de facción.',
         ],
       },
       {
@@ -390,6 +413,42 @@ export const rules: RuleChapter[] = [
         ],
       },
       {
+        id: 'concept.coexist',
+        title: 'Coexistir (Thunder\'s Edge)',
+        expansion: 'te',
+        text: [
+          'Algunos efectos permiten que tus units coexistan con las de otro jugador en un planeta: no hay ground combat y no ganás el control. Si ya lo controlabas, el control pasa al otro jugador, agotado. Las structures que coexisten siempre están bloqueadas.',
+          'Lo que agregues después a ese planeta también coexiste. Las units que coexisten se pueden bombardear y se les puede iniciar combate desembarcando ahí. Si tus units quedan solas en el planeta, ganás su control.',
+        ],
+      },
+      {
+        id: 'concept.expeditions',
+        title: 'Expedition a Thunder\'s Edge (Thunder\'s Edge)',
+        expansion: 'te',
+        text: [
+          'Thunder\'s Edge arranca fuera del tablero con su lado de expedition dividido en 6 porciones. Al final de tu turno podés reclamar una porción libre pagando su costo: 5 resources, 5 influence, 3 trade goods, descartar 2 action cards, descartar 1 secret objective sin cumplir o agotar 1 planeta con especialidad tecnológica.',
+          'Ponés un control token tuyo en esa porción; nadie más la puede reclamar. La primera vez que reclamás una porción ganás el breakthrough de tu facción. Podés reclamar varias en la partida, siempre distintas. Cuando se reclaman las 6, Thunder\'s Edge entra al tablero.',
+        ],
+      },
+      {
+        id: 'concept.breakthroughs',
+        title: 'Breakthroughs y synergy (Thunder\'s Edge)',
+        expansion: 'te',
+        text: [
+          'Cada facción tiene un breakthrough: una habilidad nueva que se gana, casi siempre, con la expedition. Además da synergy entre dos colores de technology: una technology o especialidad de uno de esos colores puede contar como del otro para investigar y para objetivos (como uno u otro, nunca los dos a la vez).',
+          'Cada vez que alguien gana su breakthrough, si The Fracture no está en juego, tira 1 dado: con 1 o 10 entra en juego.',
+        ],
+      },
+      {
+        id: 'concept.fracture',
+        title: 'The Fracture (Thunder\'s Edge)',
+        expansion: 'te',
+        text: [
+          'Zona de sistemas que no está conectada con el resto de la galaxia: quien la pone en juego la coloca en un borde del tablero con las neutral units que indican sus losetas. Sólo se llega por los ingress tokens, que se ponen en sistemas con especialidad tecnológica (según los colores de synergy de quien la trajo) y en Thunder\'s Edge o Mecatol Rex.',
+          'Las neutral units siempre combaten con quien comparta su espacio y cuentan como units de "otro jugador" para los efectos; si hay que decidir algo por ellas, decide el speaker. Al ganar por primera vez un planeta de The Fracture con ícono de relic, robás una relic.',
+        ],
+      },
+      {
         id: 'concept.leaders',
         title: 'Líderes (PoK)',
         text: [
@@ -421,6 +480,12 @@ export const rules: RuleChapter[] = [
         id: 'status.start',
         title: 'Inicio de la fase',
         text: ['Se resuelven los efectos "al inicio de la status phase".'],
+      },
+      {
+        id: 'status.entropic-scar',
+        title: 'Entropic Scar (Thunder\'s Edge)',
+        expansion: 'te',
+        text: ['También al inicio: quien tenga ships en una Entropic Scar puede gastar 1 token del strategy pool para ganar una de sus technologies de facción.'],
       },
       {
         id: 'status.score',

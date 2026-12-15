@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ACTION_LABEL, STRATEGY_CARDS, buildPlan, countEffects, type ActionKind, type StepPlan } from '../assistant';
+import { ACTION_KINDS, STRATEGY_CARDS, buildPlan, countEffects, type ActionKind, type StepPlan } from '../assistant';
 import { FactionChoice } from '../components/FactionPicker';
 import { InteractionCallout } from '../components/InteractionCallout';
+import { useI18n } from '../i18n';
 import type { Faction, Interaction, RuleChapter, RuleStep } from '../types';
 
 export interface AssistantState {
@@ -34,12 +35,13 @@ function Group({ title, color, items, showFaction }: { title: string; color?: st
 }
 
 function StepCard({ plan, step, me, target }: { plan: StepPlan; step: RuleStep; me: Faction; target?: Faction }) {
+  const { t } = useI18n();
   const total = plan.mine.length + plan.theirs.length + plan.others.length + plan.promissory.length;
   if (total === 0) {
     return (
       <div className="plan-step empty-step">
         <span>{step.title}</span>
-        <span className="muted">sin efectos de facción</span>
+        <span className="muted">{t.assistant.noEffects}</span>
       </div>
     );
   }
@@ -50,20 +52,21 @@ function StepCard({ plan, step, me, target }: { plan: StepPlan; step: RuleStep; 
         <span className="hit-badge">{total}</span>
       </header>
       <details className="rule-text">
-        <summary>Ver regla</summary>
+        <summary>{t.assistant.seeRule}</summary>
         {step.text.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
       </details>
-      <Group title={`Vos · ${me.shortName}`} color={me.color} items={plan.mine} showFaction={false} />
+      <Group title={t.assistant.mine(me.shortName)} color={me.color} items={plan.mine} showFaction={false} />
       {target && <Group title={target.shortName} color={target.color} items={plan.theirs} showFaction={false} />}
-      <Group title={target ? 'Terceros en la mesa' : 'Resto de la mesa'} items={plan.others} showFaction />
-      <Group title="Promissory notes que pueden aparecer" items={plan.promissory} showFaction />
+      <Group title={target ? t.assistant.thirdParties : t.assistant.restOfTable} items={plan.others} showFaction />
+      <Group title={t.assistant.pnMayAppear} items={plan.promissory} showFaction />
     </article>
   );
 }
 
 export function AssistantView({ table, me, rules, state, setState, onGoToGame }: Props) {
+  const { t } = useI18n();
   const [hideEmpty, setHideEmpty] = useState(false);
   const steps = useMemo(() => {
     const m = new Map<string, RuleStep>();
@@ -75,10 +78,10 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
     return (
       <div className="view">
         <section className="card center">
-          <h2>¿Quién sos?</h2>
-          <p className="muted">Para usar el asistente, elegí las facciones de la mesa y la tuya.</p>
+          <h2>{t.assistant.whoAreYou}</h2>
+          <p className="muted">{t.assistant.needMe}</p>
           <button type="button" className="btn" onClick={onGoToGame}>
-            Ir a Partida
+            {t.goToGame}
           </button>
         </section>
       </div>
@@ -101,15 +104,16 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
           spaceCombat: state.spaceCombat,
           invasion: state.invasion,
           card: state.card,
+          t,
         });
   const totals = plan ? countEffects(plan) : null;
 
   return (
     <div className="view assistant">
       <section className="card">
-        <h2>¿Qué querés hacer?</h2>
-        <div className="segmented wrap" role="radiogroup" aria-label="Tipo de acción">
-          {(Object.keys(ACTION_LABEL) as ActionKind[]).map((k) => (
+        <h2>{t.whatToDo}</h2>
+        <div className="segmented wrap" role="radiogroup" aria-label={t.assistant.actionType}>
+          {ACTION_KINDS.map((k) => (
             <button
               key={k}
               type="button"
@@ -118,24 +122,24 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
               className={state.kind === k ? 'active' : ''}
               onClick={() => setState({ kind: k })}
             >
-              {ACTION_LABEL[k]}
+              {t.actions[k]}
             </button>
           ))}
         </div>
 
         {(state.kind === 'attack' || state.kind === 'move') && (
           <>
-            <h3 className="field-label">{state.kind === 'attack' ? '¿A quién atacás?' : '¿Hay units de otro jugador en el sistema o al lado?'}</h3>
+            <h3 className="field-label">{state.kind === 'attack' ? t.assistant.whoAttack : t.assistant.nearby}</h3>
             {rivals.length ? (
               <FactionChoice
                 factions={rivals}
                 value={target?.id ?? null}
                 onChange={(id) => setState({ target: id })}
                 allowNone={state.kind === 'move'}
-                noneLabel="Nadie"
+                noneLabel={t.assistant.nobody}
               />
             ) : (
-              <p className="muted">No hay otras facciones en la mesa.</p>
+              <p className="muted">{t.assistant.noRivals}</p>
             )}
           </>
         )}
@@ -144,18 +148,18 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
           <div className="toggles">
             <label className="toggle">
               <input type="checkbox" checked={state.spaceCombat} onChange={(e) => setState({ spaceCombat: e.target.checked })} />
-              Hay space combat
+              {t.assistant.spaceCombat}
             </label>
             <label className="toggle">
               <input type="checkbox" checked={state.invasion} onChange={(e) => setState({ invasion: e.target.checked })} />
-              Invado un planeta
+              {t.assistant.invade}
             </label>
           </div>
         )}
 
         {state.kind === 'strategy' && (
           <>
-            <h3 className="field-label">¿Qué carta?</h3>
+            <h3 className="field-label">{t.assistant.whichCard}</h3>
             <div className="chips">
               {STRATEGY_CARDS.map((c) => (
                 <button key={c.id} type="button" className={`chip${state.card === c.id ? ' active' : ''}`} aria-pressed={state.card === c.id} onClick={() => setState({ card: c.id })}>
@@ -171,22 +175,22 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
         <>
           <section className="summary-bar" aria-live="polite">
             <span>
-              <strong>{totals.mine}</strong> tuyos
+              <strong>{totals.mine}</strong> {t.assistant.sumMine}
             </span>
             {target && (
               <span>
-                <strong>{totals.theirs}</strong> de {target.shortName}
+                <strong>{totals.theirs}</strong> {t.assistant.sumTheirs(target.shortName)}
               </span>
             )}
             <span>
-              <strong>{totals.others}</strong> de terceros
+              <strong>{totals.others}</strong> {t.assistant.sumOthers}
             </span>
             <span>
-              <strong>{totals.promissory}</strong> promissory notes
+              <strong>{totals.promissory}</strong> {t.assistant.sumPn}
             </span>
             <label className="toggle small">
               <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
-              Ocultar pasos vacíos
+              {t.assistant.hideEmpty}
             </label>
           </section>
 
@@ -206,12 +210,14 @@ export function AssistantView({ table, me, rules, state, setState, onGoToGame }:
             );
           })}
           <p className="disclaimer">
-            Los agents tienen que estar preparados; commanders y heroes, desbloqueados; y las technologies, investigadas. El asistente muestra lo que <em>puede</em> pasar.
+            {t.assistant.disclaimer[0]}
+            <em>{t.assistant.disclaimer[1]}</em>
+            {t.assistant.disclaimer[2]}
           </p>
         </>
       )}
 
-      {needsTarget && !target && rivals.length > 0 && <p className="empty">Elegí a quién atacás para ver la secuencia.</p>}
+      {needsTarget && !target && rivals.length > 0 && <p className="empty">{t.assistant.pickTarget}</p>}
     </div>
   );
 }

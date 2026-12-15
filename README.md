@@ -6,25 +6,41 @@ La idea es armar un reglamento "vivo" con las interacciones de cada raza. Vos le
 
 - El reglamento base está resumido en `server/src/data/rules.ts`, ordenado como se juega (preparación → estrategia → acción → acción táctica → estado → agenda). Cada paso tiene un id estable.
 - Las facciones están en `server/src/data/factions.ts`. Cada habilidad dice en qué pasos aplica (`appliesTo`) y, si hace falta, una nota de cómo cambia la regla en ese paso (`notes`).
+- Las technologies que no son de facción están en `server/src/data/technologies.ts`, con los mismos `appliesTo`.
+- Expansiones: Base + Prophecy of Kings siempre; Codex y Thunder's Edge (sus 5 facciones, breakthroughs, Entropic Scar, expeditions, The Fracture, coexistir y las strategy cards revisadas) se prenden o apagan desde Partida.
 - Cada efecto (habilidad, tecnología, nave insignia, mech, agente, comandante, héroe o pagaré) dice además quién lo usa en una acción táctica (`roles`: `actor` = quien activa, `defender` = el atacado, `others` = terceros; por defecto actor y defensor). Si en un paso puntual cambia, se pisa con `stepRoles`. En los pagarés, el rol es el de quien lo tiene. Comandantes y héroes llevan su condición de desbloqueo (`unlock`).
 - La app tiene cuatro pestañas (abajo en el celular, arriba en escritorio):
-  - **Partida**: facciones de la mesa, la tuya y el orador; ronda y fase; qué efectos de la mesa se disparan en la fase actual; puntos de victoria. Se guarda en el dispositivo (localStorage), sin login.
+  - **Partida**: facciones de la mesa, la tuya y el speaker; ronda y fase; qué efectos de la mesa se disparan en la fase actual; puntos de victoria. Se guarda en el dispositivo (localStorage), sin login.
+  - **Technologies**: a cada jugador se le asignan las technologies genéricas que consigue (con la fase donde se disparan) y sus efectos aparecen en las fases y el asistente. Las de facción y los breakthroughs se toman todos en juego o se van asignando a medida que se consiguen.
+  - **Turnero de mesa** (pensado para un solo dispositivo en el centro de la mesa), dentro de Partida:
+    - Lugares en orden horario con color por jugador y speaker al azar.
+    - Strategy phase: elección de cartas desde el speaker (dos vueltas con 3 o 4 jugadores), trade goods acumulados en las cartas que nadie eligió, token 0 de Naalu e intercambio de cartas.
+    - Action phase: turnos por iniciativa, strategy/tactical/pass (no deja pasar si le queda una strategy card), component actions de la facción activa y atajos al asistente.
+    - Status phase como checklist y agenda phase con votación (orden de voto, abstención, Nekro no vota, empates).
+    - Reloj de partida y por jugador, pausa, deshacer, reiniciar fase, barra de decisión, aviso de inactividad y pantalla final con ranking.
   - **Acción**: elegís qué vas a hacer (atacar/invadir a alguien, mover, jugar una carta de estrategia, votar una agenda) y te arma la secuencia de pasos con lo tuyo, lo del rival, lo de terceros y los pagarés que pueden aparecer.
   - **Reglas**: el reglamento completo con los efectos de la mesa marcados en cada paso.
   - **Facciones**: todo lo de cada facción de la mesa, con links a los pasos donde aplica.
 - La selección de facciones queda en la URL (`?f=sardakk,jolnar`) para compartir la mesa.
+- **Idioma**: castellano, inglés o italiano, desde el selector de arriba (se guarda en el dispositivo; la primera vez toma el idioma del navegador). Los términos del juego quedan en inglés en todos, como en los componentes.
 
 Los textos son resúmenes propios, no el texto oficial: ante la duda manda el Living Rules Reference y la hoja de facción. Para revisar ventanas de disparo se usó como referencia el bot [AsyncTI4](https://github.com/AsyncTI4/TI4_map_generator_bot).
 
 ### Agregar o corregir contenido
 
-1. Editá `rules.ts` o `factions.ts`.
-2. `cd server && npm run check`: valida que toda habilidad apunte a pasos existentes. El build de Docker corre lo mismo y falla si algo quedó colgando.
+1. Editá `rules.ts`, `factions.ts` o `technologies.ts`.
+2. Actualizá la traducción en `server/src/i18n/` (`en.*.ts`, `it.*.ts`), por id.
+3. `cd server && npm run check`: valida que toda habilidad apunte a pasos existentes y que cada idioma tenga todos los textos. El build de Docker corre lo mismo y falla si algo quedó colgando.
+
+### Agregar un idioma
+
+1. En el server: `server/src/i18n/<lang>.rules.ts`, `<lang>.factions.ts` y `<lang>.techs.ts` (copiando la forma de `en.*`) y sumarlo a `LANGS` y `TRANSLATIONS` en `server/src/i18n/index.ts`.
+2. En el cliente: sumarlo a `LANGS` y escribir su diccionario en `client/src/i18n.tsx` (TypeScript marca las claves que falten).
 
 ## Stack
 
 - **client/**: React + TypeScript + Vite, servido por nginx (que también proxea `/api` al server).
-- **server/**: Node + Express + TypeScript. Sirve el contenido por `/api/rules` y `/api/factions`.
+- **server/**: Node + Express + TypeScript. Sirve el contenido por `/api/rules?lang=` y `/api/factions?lang=` (`es`, `en`, `it`).
 - **Docker Compose** + **Cloudflare Tunnel** (servicio `cloudflared`, profile `cloudflare`).
 
 ## Desarrollo

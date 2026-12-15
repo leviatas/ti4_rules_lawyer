@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import type { ActionKind } from './assistant';
+import { STRATEGY_CARDS, type ActionKind } from './assistant';
 import { useGame } from './game';
+import { LANGS, useI18n, type Lang } from './i18n';
 import { buildInteractions, flashTo, readSelection, stepIndex, writeSelection } from './lib';
-import type { Faction, RuleChapter } from './types';
+import { factionsFor, inPlay, rulesFor, techsFor } from './content';
+import type { Faction, RuleChapter, Technology } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
 import { GameView } from './views/GameView';
@@ -11,20 +13,22 @@ import { RulesView } from './views/RulesView';
 
 type Tab = 'game' | 'assist' | 'rules' | 'factions';
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'game', label: 'Partida', icon: '⬢' },
-  { id: 'assist', label: 'Acción', icon: '⚔' },
-  { id: 'rules', label: 'Reglas', icon: '☰' },
-  { id: 'factions', label: 'Facciones', icon: '◎' },
+const TABS: { id: Tab; icon: string }[] = [
+  { id: 'game', icon: '⬢' },
+  { id: 'assist', icon: '⚔' },
+  { id: 'rules', icon: '☰' },
+  { id: 'factions', icon: '◎' },
 ];
 
 export default function App() {
+  const { lang, setLang, t } = useI18n();
   const [rules, setRules] = useState<RuleChapter[] | null>(null);
   const [factions, setFactions] = useState<Faction[] | null>(null);
+  const [technologies, setTechnologies] = useState<Technology[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>(readSelection);
   const [tab, setTab] = useState<Tab>('game');
-  const [game, update] = useGame();
+  const { game, update, undo, canUndo, clearUndo } = useGame();
   const [assistant, setAssistant] = useState<AssistantState>({
     kind: 'attack',
     target: null,
@@ -33,25 +37,60 @@ export default function App() {
     card: 'card.leadership',
   });
 
+  // Contenido según las expansiones elegidas.
+  const enabled = game.expansions;
+  const available = useMemo(() => factionsFor(factions ?? [], enabled), [factions, enabled]);
+  const visibleRules = useMemo(() => (rules ? rulesFor(rules, enabled) : null), [rules, enabled]);
+  const techs = useMemo(() => techsFor(technologies, enabled), [technologies, enabled]);
+  const techById = useMemo(() => new Map(techs.map((tech) => [tech.id, tech])), [techs]);
+  // Respeta el orden de la lista de facciones, no el orden en que se tocaron.
+  const table = useMemo(() => available.filter((f) => selected.includes(f.id)), [available, selected]);
+  // La mesa como está en la partida: con las technologies que tiene cada uno.
+  const playing = useMemo(() => table.map((f) => inPlay(f, game, techById)), [table, game, techById]);
+  const interactions = useMemo(() => buildInteractions(playing, t), [playing, t]);
+  const steps = useMemo(() => stepIndex(visibleRules ?? []), [visibleRules]);
+  const me = playing.find((f) => f.id === game.me) ?? null;
+  const tableIds = table.map((f) => f.id).join();
+
+  // Al cambiar de idioma se vuelve a pedir el contenido; mientras tanto queda el anterior.
   useEffect(() => {
-    Promise.all([api.rules(), api.factions()])
-      .then(([r, f]) => {
+    let cancelled = false;
+    Promise.all([api.rules(lang), api.factions(lang), api.technologies(lang)])
+      .then(([r, f, tech]) => {
+        if (cancelled) return;
         setRules(r);
         setFactions(f);
+        setTechnologies(tech);
+        setError(null);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
 
   useEffect(() => {
     writeSelection(selected);
   }, [selected]);
 
-  // Si sacan de la mesa a una facción, deja de ser "yo", speaker o rival.
+  // Si una facción sale de la mesa (o se apaga su expansión), deja de ser "yo", speaker o rival.
   useEffect(() => {
-    if (game.me && !selected.includes(game.me)) update({ me: null });
-    if (game.speaker && !selected.includes(game.speaker)) update({ speaker: null });
-    if (assistant.target && !selected.includes(assistant.target)) setAssistant((a) => ({ ...a, target: null }));
-  }, [selected, game.me, game.speaker, assistant.target, update]);
+    if (!factions) return;
+    const ids = tableIds.split(',');
+    if (game.me && !ids.includes(game.me)) update({ me: null });
+    if (game.speaker && !ids.includes(game.speaker)) update({ speaker: null });
+    if (assistant.target && !ids.includes(assistant.target)) setAssistant((a) => ({ ...a, target: null }));
+  }, [factions, tableIds, game.me, game.speaker, assistant.target, update]);
+
+  // Los lugares del turnero siguen a la mesa: se conserva el orden y se suman al final las nuevas.
+  useEffect(() => {
+    if (!factions) return;
+    const ids = tableIds ? tableIds.split(',') : [];
+    const seats = [...game.seats.filter((id) => ids.includes(id)), ...ids.filter((id) => !game.seats.includes(id))];
+    if (seats.join() !== game.seats.join()) update({ seats });
+  }, [factions, tableIds, game.seats, update]);
 
   // Llave en bloque a propósito: en Chrome nuevo scrollTo devuelve una Promise y
   // React la tomaría como función de limpieza del efecto.
@@ -59,17 +98,15 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }, [tab]);
 
-  // Respeta el orden de la lista de facciones, no el orden en que se tocaron.
-  const table = useMemo(() => (factions ?? []).filter((f) => selected.includes(f.id)), [factions, selected]);
-  const interactions = useMemo(() => buildInteractions(table), [table]);
-  const steps = useMemo(() => stepIndex(rules ?? []), [rules]);
-  const me = table.find((f) => f.id === game.me) ?? null;
 
   const toggle = (id: string) =>
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
-  const act = (kind: ActionKind) => {
-    setAssistant((a) => ({ ...a, kind }));
+  /** Abre el asistente; desde el turnero, como la facción que tiene el turno. */
+  const act = (kind: ActionKind, faction?: string, card?: number) => {
+    if (faction) update({ me: faction });
+    const cardId = card ? STRATEGY_CARDS[card - 1]?.id : undefined;
+    setAssistant((a) => ({ ...a, kind, ...(cardId ? { card: cardId } : {}) }));
     setTab('assist');
   };
 
@@ -87,58 +124,72 @@ export default function App() {
           </span>
           <h1>TI4 Rules Lawyer</h1>
         </div>
-        <button type="button" className="table-pill" onClick={() => setTab('game')} style={me ? { borderColor: me.color } : undefined}>
-          {me ? me.shortName : 'Sin facción'} · R{game.round}
-        </button>
+        <div className="topbar-actions">
+          <button type="button" className="table-pill" onClick={() => setTab('game')} style={me ? { borderColor: me.color } : undefined}>
+            {me ? me.shortName : t.noFaction} · R{game.round}
+          </button>
+          <select className="lang-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t.language} title={t.language}>
+            {LANGS.map((l) => (
+              <option key={l.id} value={l.id} aria-label={l.name}>
+                {l.short}
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
 
-      <nav className="tabbar" aria-label="Secciones">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+      <nav className="tabbar" aria-label={t.sections}>
+        {TABS.map((item) => (
+          <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>
             <span className="tab-icon" aria-hidden>
-              {t.icon}
+              {item.icon}
             </span>
-            <span className="tab-label">{t.label}</span>
+            <span className="tab-label">{t.tabs[item.id]}</span>
           </button>
         ))}
       </nav>
 
       <main className="content">
-        {error && <p className="error">No se pudo cargar el reglamento: {error}</p>}
-        {!error && (!rules || !factions) && <p className="empty">Cargando…</p>}
+        {error && <p className="error">{t.loadError(error)}</p>}
+        {!error && (!visibleRules || !factions) && <p className="empty">{t.loading}</p>}
 
-        {rules && factions && tab === 'game' && (
+        {visibleRules && factions && tab === 'game' && (
           <GameView
-            factions={factions}
-            table={table}
+            factions={available}
+            table={playing}
+            fullTable={table}
+            techs={techs}
             selected={selected}
             onToggleFaction={toggle}
-            rules={rules}
+            rules={visibleRules}
             interactions={interactions}
             game={game}
             update={update}
+            undo={undo}
+            canUndo={canUndo}
+            clearUndo={clearUndo}
             onAct={act}
           />
         )}
-        {rules && factions && tab === 'assist' && (
+        {visibleRules && factions && tab === 'assist' && (
           <AssistantView
-            table={table}
+            table={playing}
             me={me}
-            rules={rules}
+            rules={visibleRules}
             state={assistant}
             setState={(patch) => setAssistant((a) => ({ ...a, ...patch }))}
             onGoToGame={() => setTab('game')}
           />
         )}
-        {rules && factions && tab === 'rules' && <RulesView rules={rules} interactions={interactions} />}
-        {rules && factions && tab === 'factions' && (
+        {visibleRules && factions && tab === 'rules' && <RulesView rules={visibleRules} interactions={interactions} />}
+        {visibleRules && factions && tab === 'factions' && (
           <FactionsView table={table} me={game.me} steps={steps} onGoTo={goToStep} onGoToGame={() => setTab('game')} />
         )}
       </main>
 
       <footer className="footer">
         <span>v{__APP_VERSION__}</span>
-        <span>Resumen no oficial hecho por fans. Twilight Imperium es marca de Fantasy Flight Games; ante la duda, consultá el Living Rules Reference.</span>
+        <span>{t.footer}</span>
       </footer>
     </div>
   );

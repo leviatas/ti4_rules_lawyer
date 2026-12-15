@@ -1,0 +1,105 @@
+import type { GameState } from './game';
+import type { Expansion, Faction, FactionAbility, RuleChapter, TechColor, Technology } from './types';
+
+// Arma el contenido que se ve según las expansiones elegidas y las technologies
+// de cada jugador. El servidor manda todo; acá se filtra.
+
+/** Expansiones que se pueden apagar (Base y Prophecy of Kings van siempre). */
+export const OPTIONAL_EXPANSIONS: { id: Expansion; label: string }[] = [
+  { id: 'codex', label: 'Codex' },
+  { id: 'te', label: "Thunder's Edge" },
+];
+
+export const DEFAULT_EXPANSIONS: Expansion[] = ['codex'];
+
+export function hasExpansion(enabled: Expansion[], expansion?: Expansion): boolean {
+  return !expansion || expansion === 'base' || expansion === 'pok' || enabled.includes(expansion);
+}
+
+/** Saca los pasos de expansiones apagadas y aplica las variantes (cartas revisadas). */
+export function rulesFor(rules: RuleChapter[], enabled: Expansion[]): RuleChapter[] {
+  return rules.map((chapter) => ({
+    ...chapter,
+    steps: chapter.steps
+      .filter((step) => hasExpansion(enabled, step.expansion))
+      .map((step) => (step.variant && enabled.includes(step.variant.expansion) ? { ...step, text: step.variant.text } : step)),
+  }));
+}
+
+function abilityEnabled(ability: FactionAbility, enabled: Expansion[]): boolean {
+  return hasExpansion(enabled, ability.expansion) && !(ability.replacedIn && enabled.includes(ability.replacedIn));
+}
+
+/** Facciones de las expansiones activas, sin los componentes de expansiones apagadas. */
+export function factionsFor(factions: Faction[], enabled: Expansion[]): Faction[] {
+  return factions
+    .filter((f) => hasExpansion(enabled, f.expansion))
+    .map((f) => ({ ...f, abilities: f.abilities.filter((a) => abilityEnabled(a, enabled)) }));
+}
+
+/** Technologies genéricas de las expansiones activas, con la versión revisada si corresponde. */
+export function techsFor(techs: Technology[], enabled: Expansion[]): Technology[] {
+  return techs
+    .filter((tech) => hasExpansion(enabled, tech.expansion))
+    .map((tech) =>
+      tech.variant && enabled.includes(tech.variant.expansion)
+        ? { ...tech, name: tech.variant.name, text: tech.variant.text, appliesTo: tech.variant.appliesTo }
+        : tech,
+    );
+}
+
+/** Componentes que un jugador tiene que conseguir durante la partida. */
+export function isGained(ability: FactionAbility): boolean {
+  return ability.kind === 'tech' || ability.kind === 'breakthrough';
+}
+
+export function techAsAbility(tech: Technology): FactionAbility {
+  return {
+    id: `tech.${tech.id}`,
+    name: tech.name,
+    kind: 'tech',
+    text: tech.text,
+    appliesTo: tech.appliesTo,
+    ...(tech.roles ? { roles: tech.roles } : {}),
+    ...(tech.stepRoles ? { stepRoles: tech.stepRoles } : {}),
+    ...(tech.notes ? { notes: tech.notes } : {}),
+  };
+}
+
+/**
+ * La facción como está en esta partida: con "a medida que se investigan", las
+ * technologies de facción y el breakthrough sólo cuentan si el jugador ya los
+ * tiene; las technologies genéricas que tenga se suman como efectos propios.
+ */
+export function inPlay(faction: Faction, game: GameState, techs: Map<string, Technology>): Faction {
+  const owned = game.techs[faction.id] ?? [];
+  const own = faction.abilities.filter((a) => game.techMode === 'all' || !isGained(a) || owned.includes(a.id));
+  const generic = owned.flatMap((id) => {
+    const tech = techs.get(id);
+    return tech ? [techAsAbility(tech)] : [];
+  });
+  return { ...faction, abilities: [...own, ...generic] };
+}
+
+export const TECH_COLORS: (TechColor | 'unit')[] = ['biotic', 'propulsion', 'cybernetic', 'warfare', 'unit'];
+
+export const TECH_COLOR_HEX: Record<TechColor | 'unit', string> = {
+  biotic: '#43a047',
+  propulsion: '#1e88e5',
+  cybernetic: '#fdd835',
+  warfare: '#e53935',
+  unit: '#9e9e9e',
+};
+
+/** Fases donde se dispara un efecto, según los pasos a los que apunta. */
+export function phasesOf(appliesTo: string[]): ('strategy' | 'action' | 'status' | 'agenda')[] {
+  const phases = new Set<'strategy' | 'action' | 'status' | 'agenda'>();
+  for (const id of appliesTo) {
+    const prefix = id.split('.')[0];
+    if (prefix === 'strategy') phases.add('strategy');
+    else if (prefix === 'status') phases.add('status');
+    else if (prefix === 'agenda') phases.add('agenda');
+    else if (prefix !== 'concept' && prefix !== 'setup') phases.add('action');
+  }
+  return (['strategy', 'action', 'status', 'agenda'] as const).filter((p) => phases.has(p));
+}

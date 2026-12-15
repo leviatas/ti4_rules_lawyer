@@ -1,4 +1,5 @@
 import type { Interaction, RuleChapter } from '../types';
+import { useI18n } from '../i18n';
 import { normalize } from '../lib';
 import { InteractionCallout } from './InteractionCallout';
 
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function RuleBook({ rules, interactions, query, onlyInteractions }: Props) {
+  const { t } = useI18n();
   const q = normalize(query.trim());
 
   const chapters = rules
@@ -30,7 +32,7 @@ export function RuleBook({ rules, interactions, query, onlyInteractions }: Props
     .filter((chapter) => chapter.steps.length > 0);
 
   if (chapters.length === 0) {
-    return <p className="empty">No hay reglas que coincidan con el filtro.</p>;
+    return <p className="empty">{t.rules.noMatch}</p>;
   }
 
   return (

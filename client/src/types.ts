@@ -1,11 +1,14 @@
 // Espejo de server/src/types.ts: mantener sincronizados.
 
-export type Expansion = 'base' | 'pok' | 'codex';
+/** Base y Prophecy of Kings siempre están; Codex y Thunder's Edge se pueden apagar. */
+export type Expansion = 'base' | 'pok' | 'codex' | 'te';
 
 export interface RuleStep {
   id: string;
   title: string;
   text: string[];
+  expansion?: Expansion;
+  variant?: { expansion: Expansion; text: string[] };
 }
 
 export interface RuleChapter {
@@ -25,7 +28,8 @@ export type AbilityKind =
   | 'agent'
   | 'commander'
   | 'hero'
-  | 'promissory';
+  | 'promissory'
+  | 'breakthrough';
 
 export type Role = 'actor' | 'defender' | 'others';
 
@@ -40,6 +44,30 @@ export interface FactionAbility {
   stepRoles?: Record<string, Role[]>;
   unlock?: string;
   notes?: Record<string, string>;
+  /** Sólo existe con esta expansión activa (ej. breakthroughs de Thunder's Edge). */
+  expansion?: Expansion;
+  /** Deja de existir con esta expansión activa (ej. la tech de Keleres que Thunder's Edge convierte en breakthrough). */
+  replacedIn?: Expansion;
+}
+
+export type TechColor = 'biotic' | 'propulsion' | 'cybernetic' | 'warfare';
+
+/** Technology que no es de facción: se le asigna a un jugador cuando la consigue. */
+export interface Technology {
+  id: string;
+  /** Nombre del componente, en inglés en todos los idiomas. */
+  name: string;
+  /** 'unit' para las unit upgrades. */
+  color: TechColor | 'unit';
+  prereqs: TechColor[];
+  expansion: Expansion;
+  text: string;
+  appliesTo: string[];
+  roles?: Role[];
+  stepRoles?: Record<string, Role[]>;
+  notes?: Record<string, string>;
+  /** Versión revisada (Codex) que reemplaza al texto cuando esa expansión está activa. */
+  variant?: { expansion: Expansion; name: string; text: string; appliesTo: string[] };
 }
 
 export interface Faction {

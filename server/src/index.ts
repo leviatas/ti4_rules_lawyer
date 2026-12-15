@@ -1,8 +1,7 @@
 import express from 'express';
 import { readFileSync } from 'node:fs';
 import { validateData } from './checkData.js';
-import { factions } from './data/factions.js';
-import { rules } from './data/rules.js';
+import { LANGS, contentFor, parseLang } from './i18n/index.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -20,17 +19,23 @@ const app = express();
 app.disable('x-powered-by');
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, version });
+  res.json({ ok: true, version, langs: LANGS });
 });
 
-app.get('/api/rules', (_req, res) => {
+// ?lang=es|en|it (castellano si falta o no se conoce).
+app.get('/api/rules', (req, res) => {
   res.set('Cache-Control', 'no-cache'); // revalida con ETag: un deploy se ve al instante
-  res.json(rules);
+  res.json(contentFor(parseLang(req.query.lang)).rules);
 });
 
-app.get('/api/factions', (_req, res) => {
+app.get('/api/factions', (req, res) => {
   res.set('Cache-Control', 'no-cache'); // revalida con ETag: un deploy se ve al instante
-  res.json(factions);
+  res.json(contentFor(parseLang(req.query.lang)).factions);
+});
+
+app.get('/api/technologies', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(contentFor(parseLang(req.query.lang)).technologies);
 });
 
 app.use('/api', (_req, res) => {

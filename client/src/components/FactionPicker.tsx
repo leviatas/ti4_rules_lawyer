@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react';
+import { useI18n } from '../i18n';
 import type { Expansion, Faction } from '../types';
 
-const GROUPS: { id: Expansion; label: string }[] = [
-  { id: 'base', label: 'Juego base' },
+const GROUPS: { id: Expansion; label?: string }[] = [
+  { id: 'base' }, // sin label: va traducido
   { id: 'pok', label: 'Prophecy of Kings' },
   { id: 'codex', label: 'Codex' },
+  { id: 'te', label: "Thunder's Edge" },
 ];
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
 }
 
 export function FactionPicker({ factions, selected, onToggle }: Props) {
+  const { t } = useI18n();
   return (
     <div className="picker">
       {GROUPS.map((group) => {
@@ -21,7 +24,7 @@ export function FactionPicker({ factions, selected, onToggle }: Props) {
         if (!list.length) return null;
         return (
           <div key={group.id} className="picker-group">
-            <h4>{group.label}</h4>
+            <h4>{group.label ?? t.baseGame}</h4>
             <div className="chips">
               {list.map((f) => {
                 const active = selected.includes(f.id);
@@ -54,7 +57,7 @@ export function FactionChoice({
   value,
   onChange,
   allowNone,
-  noneLabel = 'Ninguna',
+  noneLabel,
 }: {
   factions: Faction[];
   value: string | null;
@@ -62,6 +65,7 @@ export function FactionChoice({
   allowNone?: boolean;
   noneLabel?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="chips" role="radiogroup">
       {allowNone && (
@@ -72,7 +76,7 @@ export function FactionChoice({
           className={`chip${value === null ? ' active' : ''}`}
           onClick={() => onChange(null)}
         >
-          {noneLabel}
+          {noneLabel ?? t.none}
         </button>
       )}
       {factions.map((f) => (

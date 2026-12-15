@@ -1,3 +1,4 @@
+import type { Messages } from './i18n';
 import { rolesOf } from './lib';
 import type { Faction, Interaction } from './types';
 
@@ -7,12 +8,7 @@ import type { Faction, Interaction } from './types';
 
 export type ActionKind = 'attack' | 'move' | 'strategy' | 'agenda';
 
-export const ACTION_LABEL: Record<ActionKind, string> = {
-  attack: 'Atacar / invadir',
-  move: 'Mover / activar',
-  strategy: 'Strategy card',
-  agenda: 'Agenda phase',
-};
+export const ACTION_KINDS: ActionKind[] = ['attack', 'move', 'strategy', 'agenda'];
 
 export const STRATEGY_CARDS = [
   { id: 'card.leadership', label: '1 · Leadership' },
@@ -33,6 +29,7 @@ export interface AssistantInput {
   spaceCombat: boolean;
   invasion: boolean;
   card: string;
+  t: Messages;
 }
 
 export interface StepPlan {
@@ -48,9 +45,9 @@ export interface SectionPlan {
   steps: StepPlan[];
 }
 
-const ANY_TIME = { title: 'En cualquier momento', steps: ['concept.action-cards'] };
-
 function sections(input: AssistantInput): { title: string; steps: string[] }[] {
+  const { t } = input;
+  const ANY_TIME = { title: t.plan.anyTime, steps: ['concept.action-cards'] };
   switch (input.kind) {
     case 'attack':
       return [
@@ -91,7 +88,7 @@ function sections(input: AssistantInput): { title: string; steps: string[] }[] {
               },
             ]
           : []),
-        { title: 'Production y cierre', steps: ['tactical.production', 'tactical.end'] },
+        { title: t.plan.productionEnd, steps: ['tactical.production', 'tactical.end'] },
         ANY_TIME,
       ];
     case 'move':
@@ -99,13 +96,13 @@ function sections(input: AssistantInput): { title: string; steps: string[] }[] {
         { title: 'Activation', steps: ['tactical.activation'] },
         { title: 'Movement', steps: ['tactical.movement', 'concept.adjacency', 'concept.anomalies', 'concept.capacity'] },
         { title: 'Space Cannon Offense', steps: ['tactical.space-cannon-offense'] },
-        { title: 'Production y cierre', steps: ['tactical.production', 'tactical.end'] },
+        { title: t.plan.productionEnd, steps: ['tactical.production', 'tactical.end'] },
         ANY_TIME,
       ];
     case 'strategy':
       return [{ title: 'Strategic action', steps: ['action.strategic', input.card] }, ANY_TIME];
     case 'agenda':
-      return [{ title: 'Cada agenda', steps: ['agenda.reveal', 'agenda.vote', 'agenda.resolve'] }];
+      return [{ title: t.plan.eachAgenda, steps: ['agenda.reveal', 'agenda.vote', 'agenda.resolve'] }];
   }
 }
 
@@ -119,7 +116,7 @@ function toInteraction(faction: Faction, ability: Faction['abilities'][number], 
 
 /** Arma el plan paso a paso de una acción para la mesa dada. */
 export function buildPlan(input: AssistantInput): SectionPlan[] {
-  const { me, target, table, kind } = input;
+  const { me, target, table, kind, t } = input;
   const tactical = kind === 'attack' || kind === 'move';
   const bystanders = table.filter((f) => f.id !== me.id && f.id !== target?.id);
 
@@ -147,10 +144,10 @@ export function buildPlan(input: AssistantInput): SectionPlan[] {
           if (a.kind !== 'promissory') continue;
           const roles = rolesOf(a, stepId);
           const who: string[] = [];
-          if (roles.includes('actor') && f.id !== me.id) who.push('vos');
+          if (roles.includes('actor') && f.id !== me.id) who.push(t.heldByYou);
           if (roles.includes('defender') && target && f.id !== target.id) who.push(target.shortName);
-          if (roles.includes('others') && bystanders.some((b) => b.id !== f.id)) who.push('otro jugador');
-          if (who.length) step.promissory.push(toInteraction(f, a, stepId, `Si lo tiene ${who.join(' o ')}.`));
+          if (roles.includes('others') && bystanders.some((b) => b.id !== f.id)) who.push(t.heldByOther);
+          if (who.length) step.promissory.push(toInteraction(f, a, stepId, t.heldBy(who)));
         }
       }
     } else {
@@ -167,7 +164,7 @@ export function buildPlan(input: AssistantInput): SectionPlan[] {
       for (const f of table) {
         for (const a of on(f, stepId)) {
           if (a.kind === 'promissory') {
-            step.promissory.push(toInteraction(f, a, stepId, `Lo usa quien lo tenga (no ${f.shortName}).`));
+            step.promissory.push(toInteraction(f, a, stepId, t.heldByAnyone(f.shortName)));
           }
         }
       }

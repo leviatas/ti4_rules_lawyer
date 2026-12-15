@@ -1,5 +1,7 @@
+import type { Messages } from './i18n';
 import type { AbilityKind, Faction, FactionAbility, Interaction, Role, RuleChapter, RuleStep } from './types';
 
+/** Igual en todos los idiomas: son términos del juego. */
 export const KIND_LABEL: Record<AbilityKind, string> = {
   ability: 'Ability',
   setup: 'Setup',
@@ -11,6 +13,7 @@ export const KIND_LABEL: Record<AbilityKind, string> = {
   commander: 'Commander',
   hero: 'Hero',
   promissory: 'Promissory note',
+  breakthrough: 'Breakthrough',
 };
 
 /** Orden en que se muestran los efectos de una facción. */
@@ -25,6 +28,7 @@ export const KIND_ORDER: AbilityKind[] = [
   'commander',
   'hero',
   'promissory',
+  'breakthrough',
 ];
 
 export function rolesOf(ability: FactionAbility, stepId?: string): Role[] {
@@ -37,7 +41,7 @@ export function normalize(text: string): string {
 }
 
 /** Agrupa todos los efectos de las facciones en juego por el paso donde aplican. */
-export function buildInteractions(selected: Faction[]): Map<string, Interaction[]> {
+export function buildInteractions(selected: Faction[], t: Messages): Map<string, Interaction[]> {
   const byStep = new Map<string, Interaction[]>();
   for (const faction of selected) {
     for (const ability of faction.abilities) {
@@ -47,7 +51,7 @@ export function buildInteractions(selected: Faction[]): Map<string, Interaction[
           faction,
           ability,
           note: ability.notes?.[stepId],
-          holder: ability.kind === 'promissory' ? `Lo usa quien lo tenga (no ${faction.shortName}).` : undefined,
+          holder: ability.kind === 'promissory' ? t.heldByAnyone(faction.shortName) : undefined,
         });
         byStep.set(stepId, list);
       }

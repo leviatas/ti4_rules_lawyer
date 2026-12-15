@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { useI18n } from '../i18n';
 import { KIND_LABEL, KIND_ORDER } from '../lib';
 import type { Faction, RuleChapter, RuleStep } from '../types';
 
@@ -11,14 +12,15 @@ interface Props {
 }
 
 export function FactionsView({ table, me, steps, onGoTo, onGoToGame }: Props) {
+  const { t } = useI18n();
   if (table.length === 0) {
     return (
       <div className="view">
         <section className="card center">
-          <h2>Sin facciones</h2>
-          <p className="muted">Elegí las facciones de la mesa para ver todo lo que tiene cada una.</p>
+          <h2>{t.factions.emptyTitle}</h2>
+          <p className="muted">{t.factions.emptyHint}</p>
           <button type="button" className="btn" onClick={onGoToGame}>
-            Ir a Partida
+            {t.goToGame}
           </button>
         </section>
       </div>
@@ -35,10 +37,10 @@ export function FactionsView({ table, me, steps, onGoTo, onGoToGame }: Props) {
           <summary>
             <h2>
               {f.shortName}
-              {f.id === me && <span className="badge">Vos</span>}
+              {f.id === me && <span className="badge">{t.you}</span>}
             </h2>
             <span className="muted">
-              {f.name} · {f.commodities} commodities
+              {f.name} · {t.factions.commodities(f.commodities)}
             </span>
           </summary>
           {KIND_ORDER.map((kind) => {
@@ -51,7 +53,11 @@ export function FactionsView({ table, me, steps, onGoTo, onGoToGame }: Props) {
                   <div key={a.id} className="faction-item">
                     <h4>{a.name}</h4>
                     <p>{a.text}</p>
-                    {a.unlock && <p className="callout-unlock">Se desbloquea: {a.unlock}</p>}
+                    {a.unlock && (
+                      <p className="callout-unlock">
+                        {t.unlocks} {a.unlock}
+                      </p>
+                    )}
                     <div className="applies">
                       {a.appliesTo.map((id) => {
                         const s = steps.get(id);
