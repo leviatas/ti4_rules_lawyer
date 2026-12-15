@@ -29,5 +29,10 @@ jobs:
             exit 1
           fi
           cd "$DEPLOY_DIR"
+          # Actualizar el clon antes de correr deploy.sh, para usar siempre la
+          # versión de deploy.sh del commit que se está desplegando (y que el
+          # primer deploy no falle porque el clon todavía no lo tiene).
+          git fetch origin main
+          git reset --hard origin/main
           chmod +x ./deploy.sh
           ./deploy.sh
