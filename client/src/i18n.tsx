@@ -113,8 +113,9 @@ const es = {
   },
   expansions: {
     title: 'Expansiones y módulos',
-    hint: 'Base y Prophecy of Kings van siempre. Lo que apagues desaparece del reglamento, las facciones y el asistente.',
-    always: 'Base + Prophecy of Kings',
+    hint: 'El juego base va siempre. Lo que apagues desaparece del reglamento, las facciones y el asistente. Thunder\'s Edge y las facciones de Codex necesitan Prophecy of Kings.',
+    always: 'Juego base',
+    needs: (x: string) => `Necesita ${x}`,
   },
   techs: {
     title: 'Technologies',
@@ -322,8 +323,9 @@ const en: Messages = {
   },
   expansions: {
     title: 'Expansions and modules',
-    hint: 'Base and Prophecy of Kings are always on. Whatever you turn off disappears from the rules, factions and assistant.',
-    always: 'Base + Prophecy of Kings',
+    hint: "The base game is always on. Whatever you turn off disappears from the rules, factions and assistant. Thunder's Edge and the Codex factions need Prophecy of Kings.",
+    always: 'Base game',
+    needs: (x: string) => `Needs ${x}`,
   },
   techs: {
     title: 'Technologies',
@@ -529,8 +531,9 @@ const it: Messages = {
   },
   expansions: {
     title: 'Espansioni e moduli',
-    hint: "Base e Prophecy of Kings ci sono sempre. Ciò che spegni sparisce dal regolamento, dalle fazioni e dall'assistente.",
-    always: 'Base + Prophecy of Kings',
+    hint: "Il gioco base c'è sempre. Ciò che spegni sparisce dal regolamento, dalle fazioni e dall'assistente. Thunder's Edge e le fazioni del Codex richiedono Prophecy of Kings.",
+    always: 'Gioco base',
+    needs: (x: string) => `Richiede ${x}`,
   },
   techs: {
     title: 'Technologies',

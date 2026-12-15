@@ -25,7 +25,7 @@ export const itRules: RulesTranslation = {
     'setup.components': {
       title: 'Componenti di fazione',
       text: [
-        'Ogni giocatore prende la propria scheda fazione, le technologies iniziali, le units iniziali, i command tokens (3 nel tactic pool, 3 nel fleet pool e 2 nello strategy pool), i segnalini di controllo, i promissory notes di fazione e i leader (agent, commander e hero).',
+        'Ogni giocatore prende la propria scheda fazione, le technologies iniziali, le units iniziali, i command tokens (3 nel tactic pool, 3 nel fleet pool e 2 nello strategy pool), i segnalini di controllo, i promissory notes di fazione e, con Prophecy of Kings, i leader (agent, commander e hero).',
         'Inoltre ogni giocatore riceve una copia dei promissory notes generici del proprio colore e pesca secret objectives, tenendone uno.',
       ],
     },
@@ -289,7 +289,7 @@ export const itRules: RulesTranslation = {
     'concept.transactions': {
       title: 'Transactions e vicini',
       text: [
-        'Durante il tuo turno puoi fare una transaction con ogni vicino: scambiare trade goods, commodities, promissory notes e frammenti di relic. Gli accordi verbali non sono vincolanti.',
+        'Durante il tuo turno puoi fare una transaction con ogni vicino: scambiare trade goods, commodities, promissory notes e, con Prophecy of Kings, frammenti di relic. Gli accordi verbali non sono vincolanti.',
         'Sono vicini i giocatori con units o pianeti nello stesso sistema o in sistemi adiacenti tra loro. Le commodities ricevute diventano trade goods.',
       ],
     },
@@ -354,7 +354,7 @@ export const itRules: RulesTranslation = {
       ],
     },
     'concept.capture': {
-      title: 'Catturare units',
+      title: 'Catturare units (PoK)',
       text: [
         'Una unit catturata si mette sulla scheda fazione di chi la cattura. Non può essere usata; ships e ground forces tornano al proprietario quando chi le ha catturate le libera.',
       ],

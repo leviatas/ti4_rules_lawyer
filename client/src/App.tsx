@@ -4,7 +4,7 @@ import { STRATEGY_CARDS, type ActionKind } from './assistant';
 import { useGame } from './game';
 import { LANGS, useI18n, type Lang } from './i18n';
 import { buildInteractions, flashTo, readSelection, stepIndex, writeSelection } from './lib';
-import { factionsFor, inPlay, rulesFor, techsFor } from './content';
+import { activeExpansions, factionsFor, inPlay, rulesFor, techsFor } from './content';
 import type { Faction, RuleChapter, Technology } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
@@ -38,7 +38,7 @@ export default function App() {
   });
 
   // Contenido según las expansiones elegidas.
-  const enabled = game.expansions;
+  const enabled = useMemo(() => activeExpansions(game.expansions), [game.expansions]);
   const available = useMemo(() => factionsFor(factions ?? [], enabled), [factions, enabled]);
   const visibleRules = useMemo(() => (rules ? rulesFor(rules, enabled) : null), [rules, enabled]);
   const techs = useMemo(() => techsFor(technologies, enabled), [technologies, enabled]);

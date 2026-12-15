@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react';
-import { PLAYER_COLORS, type PlayerColor } from '../../game';
+import { PLAYER_COLORS, POK_COLORS, type PlayerColor } from '../../game';
 import { useI18n } from '../../i18n';
 import { Player, type TurnProps } from './common';
 
 /** Orden horario de la mesa y color de cada jugador. */
 export function SeatsEditor({ game, update, byId }: TurnProps) {
   const { t } = useI18n();
+  // Naranja y rosa son de PoK: sin PoK se ofrecen sólo si alguien ya los tenía.
+  const colors = (Object.keys(PLAYER_COLORS) as PlayerColor[]).filter(
+    (c) => game.expansions.includes('pok') || !POK_COLORS.includes(c) || game.seats.some((s) => game.colors[s] === c),
+  );
   const move = (i: number, d: number) =>
     update((g) => {
       const seats = [...g.seats];
@@ -29,7 +33,7 @@ export function SeatsEditor({ game, update, byId }: TurnProps) {
               <span className="seat-n">{i + 1}</span>
               <Player game={game} faction={f} />
               <div className="swatches" role="radiogroup" aria-label={t.turn.colorOf(f?.shortName ?? id)}>
-                {(Object.keys(PLAYER_COLORS) as PlayerColor[]).map((c) => {
+                {colors.map((c) => {
                   const takenBy = game.seats.find((s) => s !== id && game.colors[s] === c);
                   return (
                     <button

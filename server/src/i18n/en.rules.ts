@@ -24,7 +24,7 @@ export const enRules: RulesTranslation = {
     'setup.components': {
       title: 'Faction components',
       text: [
-        'Each player takes their faction sheet, starting technologies, starting units, command tokens (3 in the tactic pool, 3 in the fleet pool and 2 in the strategy pool), control markers, faction promissory notes and leaders (agent, commander and hero).',
+        'Each player takes their faction sheet, starting technologies, starting units, command tokens (3 in the tactic pool, 3 in the fleet pool and 2 in the strategy pool), control markers, faction promissory notes and, with Prophecy of Kings, leaders (agent, commander and hero).',
         'Each player also gets a set of the generic promissory notes in their color and draws secret objectives, keeping one.',
       ],
     },
@@ -288,7 +288,7 @@ export const enRules: RulesTranslation = {
     'concept.transactions': {
       title: 'Transactions and neighbors',
       text: [
-        'During your turn you can make one transaction with each neighbor: trade goods, commodities, promissory notes and relic fragments. Verbal agreements are not binding.',
+        'During your turn you can make one transaction with each neighbor: trade goods, commodities, promissory notes and, with Prophecy of Kings, relic fragments. Verbal agreements are not binding.',
         'Neighbors are players with units or planets in the same system or in systems adjacent to each other. Commodities you receive turn into trade goods.',
       ],
     },
@@ -353,7 +353,7 @@ export const enRules: RulesTranslation = {
       ],
     },
     'concept.capture': {
-      title: 'Capturing units',
+      title: 'Capturing units (PoK)',
       text: [
         'A captured unit is placed on the capturing player’s faction sheet. It cannot be used; ships and ground forces return to their owner when the captor releases them.',
       ],

@@ -1,7 +1,7 @@
 import type { RuleChapter } from '../types.js';
 
-// Resumen de las reglas base de Twilight Imperium 4ª edición (con Prophecy of
-// Kings), redactado con palabras propias y organizado en el orden en que las
+// Resumen de las reglas base de Twilight Imperium 4ª edición (y de Prophecy of
+// Kings, marcado con `expansion: 'pok'`), redactado con palabras propias y organizado en el orden en que las
 // cosas pasan en la mesa. No reemplaza al Living Rules Reference oficial: ante
 // la duda, manda el LRR.
 //
@@ -27,7 +27,7 @@ export const rules: RuleChapter[] = [
         id: 'setup.components',
         title: 'Componentes de facción',
         text: [
-          'Cada jugador toma su hoja de facción, sus technologies iniciales, units iniciales, command tokens (3 en el tactic pool, 3 en el fleet pool y 2 en el strategy pool), marcadores de control, promissory notes de facción y sus líderes (agent, commander y hero).',
+          'Cada jugador toma su hoja de facción, sus technologies iniciales, units iniciales, command tokens (3 en el tactic pool, 3 en el fleet pool y 2 en el strategy pool), marcadores de control, promissory notes de facción y, con Prophecy of Kings, sus líderes (agent, commander y hero).',
           'Además, cada jugador recibe una copia de los promissory notes genéricos en su color y roba secret objectives: se queda con uno.',
         ],
       },
@@ -378,7 +378,7 @@ export const rules: RuleChapter[] = [
         id: 'concept.transactions',
         title: 'Transactions y vecinos',
         text: [
-          'Durante tu turno podés hacer una transaction con cada vecino: intercambiar trade goods, commodities, promissory notes y fragmentos de relic. Los acuerdos verbales no obligan.',
+          'Durante tu turno podés hacer una transaction con cada vecino: intercambiar trade goods, commodities, promissory notes y, con Prophecy of Kings, fragmentos de relic. Los acuerdos verbales no obligan.',
           'Son vecinos los jugadores con units o planetas en sistemas adyacentes entre sí o en el mismo sistema. Las commodities recibidas se convierten en trade goods.',
         ],
       },
@@ -407,6 +407,7 @@ export const rules: RuleChapter[] = [
       {
         id: 'concept.exploration',
         title: 'Exploration (PoK)',
+        expansion: 'pok',
         text: [
           'Cuando ganás el control de un planeta que nadie había controlado, robás una carta del mazo de exploration de su tipo (cultural, peligroso o industrial) y la resolvés. Los sistemas frontier se exploran con un token cuando una ship tuya entra en ellos.',
           'Los fragmentos de relic se juntan para cambiarlos por relics.',
@@ -451,13 +452,15 @@ export const rules: RuleChapter[] = [
       {
         id: 'concept.leaders',
         title: 'Líderes (PoK)',
+        expansion: 'pok',
         text: [
           'Cada facción tiene un agent (se agota al usarlo y se prepara en la status phase), un commander (se desbloquea cumpliendo una condición y queda siempre activo) y un hero (se desbloquea con 3 objetivos cumplidos y se purga al usarlo).',
         ],
       },
       {
         id: 'concept.capture',
-        title: 'Capturar units',
+        title: 'Capturar units (PoK)',
+        expansion: 'pok',
         text: [
           'Una unit capturada se pone sobre la hoja de facción de quien la captura. No puede usarse; si es una ship o ground force vuelve a su dueño cuando el captor la libera.',
         ],

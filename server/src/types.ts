@@ -7,7 +7,7 @@
 //
 // Mantener sincronizado con client/src/types.ts.
 
-/** Base y Prophecy of Kings siempre están; Codex y Thunder's Edge se pueden apagar. */
+/** El juego base siempre está; Prophecy of Kings, Codex y Thunder's Edge se pueden apagar (Thunder's Edge necesita PoK). */
 export type Expansion = 'base' | 'pok' | 'codex' | 'te';
 
 export interface RuleStep {

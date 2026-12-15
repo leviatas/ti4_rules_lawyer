@@ -109,13 +109,16 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
         <div className="chips" aria-label={t.expansions.title}>
           <span className="chip active fixed">{t.expansions.always}</span>
           {OPTIONAL_EXPANSIONS.map((x) => {
-            const on = game.expansions.includes(x.id);
+            const missing = x.requires && !game.expansions.includes(x.requires);
+            const on = !missing && game.expansions.includes(x.id);
             return (
               <button
                 key={x.id}
                 type="button"
                 className={`chip${on ? ' active' : ''}`}
                 aria-pressed={on}
+                disabled={missing}
+                title={missing ? t.expansions.needs(OPTIONAL_EXPANSIONS.find((r) => r.id === x.requires)?.label ?? '') : undefined}
                 onClick={() => update((g) => ({ expansions: on ? g.expansions.filter((e) => e !== x.id) : [...g.expansions, x.id] }))}
               >
                 {on ? '✓ ' : ''}

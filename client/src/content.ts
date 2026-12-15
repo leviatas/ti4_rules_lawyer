@@ -4,17 +4,29 @@ import type { Expansion, Faction, FactionAbility, RuleChapter, TechColor, Techno
 // Arma el contenido que se ve según las expansiones elegidas y las technologies
 // de cada jugador. El servidor manda todo; acá se filtra.
 
-/** Expansiones que se pueden apagar (Base y Prophecy of Kings van siempre). */
-export const OPTIONAL_EXPANSIONS: { id: Expansion; label: string }[] = [
+/** Expansiones que se pueden apagar (el juego base va siempre). `requires`: sin esa expansión no se puede jugar. */
+export const OPTIONAL_EXPANSIONS: { id: Expansion; label: string; requires?: Expansion }[] = [
+  { id: 'pok', label: 'Prophecy of Kings' },
   { id: 'codex', label: 'Codex' },
-  { id: 'te', label: "Thunder's Edge" },
+  { id: 'te', label: "Thunder's Edge", requires: 'pok' },
 ];
 
-export const DEFAULT_EXPANSIONS: Expansion[] = ['codex'];
+export const DEFAULT_EXPANSIONS: Expansion[] = ['pok', 'codex'];
+
+/** Las expansiones elegidas que se pueden jugar: saca las que dependen de una apagada (Thunder's Edge sin PoK). */
+export function activeExpansions(selected: Expansion[]): Expansion[] {
+  return selected.filter((id) => {
+    const requires = OPTIONAL_EXPANSIONS.find((x) => x.id === id)?.requires;
+    return !requires || selected.includes(requires);
+  });
+}
 
 export function hasExpansion(enabled: Expansion[], expansion?: Expansion): boolean {
-  return !expansion || expansion === 'base' || expansion === 'pok' || enabled.includes(expansion);
+  return !expansion || expansion === 'base' || enabled.includes(expansion);
 }
+
+/** Componentes que llegaron con Prophecy of Kings: mechs y líderes. */
+const POK_KINDS = new Set<FactionAbility['kind']>(['mech', 'agent', 'commander', 'hero']);
 
 /** Saca los pasos de expansiones apagadas y aplica las variantes (cartas revisadas). */
 export function rulesFor(rules: RuleChapter[], enabled: Expansion[]): RuleChapter[] {
@@ -27,13 +39,20 @@ export function rulesFor(rules: RuleChapter[], enabled: Expansion[]): RuleChapte
 }
 
 function abilityEnabled(ability: FactionAbility, enabled: Expansion[]): boolean {
-  return hasExpansion(enabled, ability.expansion) && !(ability.replacedIn && enabled.includes(ability.replacedIn));
+  return (
+    hasExpansion(enabled, ability.expansion) &&
+    !(ability.replacedIn && enabled.includes(ability.replacedIn)) &&
+    !(POK_KINDS.has(ability.kind) && !enabled.includes('pok'))
+  );
 }
 
-/** Facciones de las expansiones activas, sin los componentes de expansiones apagadas. */
+/**
+ * Facciones de las expansiones activas, sin los componentes de expansiones apagadas.
+ * Las facciones de Codex y Thunder's Edge usan líderes y mechs: necesitan PoK.
+ */
 export function factionsFor(factions: Faction[], enabled: Expansion[]): Faction[] {
   return factions
-    .filter((f) => hasExpansion(enabled, f.expansion))
+    .filter((f) => hasExpansion(enabled, f.expansion) && (f.expansion === 'base' || enabled.includes('pok')))
     .map((f) => ({ ...f, abilities: f.abilities.filter((a) => abilityEnabled(a, enabled)) }));
 }
 

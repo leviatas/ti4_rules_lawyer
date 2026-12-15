@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_EXPANSIONS } from './content';
 import type { Expansion } from './types';
 
 // Estado de la partida en este dispositivo (localStorage). No hay servidor ni
@@ -15,7 +16,7 @@ export const PHASES: { id: Phase; label: string; chapter: string }[] = [
   { id: 'agenda', label: 'Agenda', chapter: 'agenda' },
 ];
 
-/** Colores de plástico del juego (con PoK). */
+/** Colores de plástico del juego (naranja y rosa vienen con PoK). */
 export const PLAYER_COLORS = {
   black: '#4a4a4a',
   blue: '#2f6fe0',
@@ -27,6 +28,7 @@ export const PLAYER_COLORS = {
   pink: '#e86fb0',
 } as const;
 export type PlayerColor = keyof typeof PLAYER_COLORS;
+export const POK_COLORS: PlayerColor[] = ['orange', 'pink'];
 
 export interface CardPick {
   faction: string;
@@ -106,8 +108,10 @@ export interface GameState {
   /** Se está mostrando la pantalla final. */
   finished: boolean;
 
-  /** Expansiones opcionales en juego (Base y PoK van siempre). */
+  /** Expansiones opcionales elegidas (el juego base va siempre). */
   expansions: Expansion[];
+  /** Versión del formato guardado, para migrar partidas viejas en `load()`. */
+  version: number;
   /** Technologies de facción y breakthroughs: todas en juego o sólo las que se van consiguiendo. */
   techMode: 'all' | 'tracked';
   /** Por facción: technologies genéricas (id) y, en modo 'tracked', las de facción (id de habilidad). */
@@ -140,7 +144,8 @@ export const NEW_GAME: GameState = {
   clock: NEW_CLOCK,
   options: { decisionSeconds: 0, idleMinutes: 0 },
   finished: false,
-  expansions: ['codex'],
+  expansions: DEFAULT_EXPANSIONS,
+  version: 2,
   techMode: 'all',
   techs: {},
 };
@@ -150,6 +155,10 @@ function load(): GameState {
     const raw = localStorage.getItem(KEY);
     if (!raw) return NEW_GAME;
     const saved = JSON.parse(raw) as Partial<GameState>;
+    // Antes de la versión 2 PoK iba siempre y no figuraba en `expansions`.
+    if ((saved.version ?? 1) < 2 && saved.expansions && !saved.expansions.includes('pok')) {
+      saved.expansions = ['pok', ...saved.expansions];
+    }
     // Las partidas guardadas antes del turnero no tienen todos los campos.
     return {
       ...NEW_GAME,
@@ -157,6 +166,7 @@ function load(): GameState {
       agenda: { ...NEW_AGENDA, ...saved.agenda },
       clock: { ...NEW_CLOCK, ...saved.clock },
       options: { ...NEW_GAME.options, ...saved.options },
+      version: NEW_GAME.version,
     };
   } catch {
     return NEW_GAME;
