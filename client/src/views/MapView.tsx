@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useConfirm } from '../components/ConfirmDialog';
 import { ANOMALY_LABEL, MapBoard, TileInfo, WORMHOLE_SYMBOL } from '../components/MapBoard';
+import { OptimalBadges, SliceFeatures, SliceMini, type MiniCell } from '../components/SliceMini';
 import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
-import { TECH_COLOR_HEX } from '../content';
 import {
   DRAFT_PLAYERS,
   SLICE_LETTERS,
-  SLICE_SPOTS,
   buildMap,
   currentPlayer,
   currentRound,
@@ -14,7 +13,9 @@ import {
   draftRounds,
   generateNucleus,
   generateSlices,
+  homeHex,
   seatNucleus,
+  sliceHexes,
   seatValue,
   isRed,
   mapString,
@@ -29,7 +30,7 @@ import {
   withSettings,
   type DraftKind,
   type DraftMode,
-  type SliceSpot,
+  type Hex,
   type DraftSettings,
   type DraftState,
 } from '../draft';
@@ -407,9 +408,29 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
     void Notification.requestPermission();
   };
 
-  const tileLabel = (tile: SystemTile, spot?: string) => (
+  // Mini mapas: la slice (o el asiento) con el home abajo, como queda en la mesa.
+  const miniCell = (hex: Hex, id: number): MiniCell[] => {
+    const tile = byId.get(id);
+    return tile ? [{ hex, tile, picked: swapFrom === id, dim: swapFrom !== null && swapFrom !== id && !sameColor(swapFrom, id) }] : [];
+  };
+  const sliceCells = (ids: number[]): MiniCell[] => {
+    const hexes = sliceHexes(1);
+    return [{ hex: homeHex(1), kind: 'home' }, ...ids.flatMap((id, j) => (hexes[j] ? miniCell(hexes[j], id) : []))];
+  };
+  const seatCells = ([mecatol, left, right]: number[]): MiniCell[] => {
+    const hexes = sliceHexes(1);
+    return [
+      { hex: [0, 0], kind: 'mecatol' },
+      { hex: homeHex(1), kind: 'home' },
+      { hex: hexes[2], kind: 'slot' },
+      ...miniCell(hexes[3], mecatol),
+      ...miniCell(hexes[4], left),
+      ...miniCell([-hexes[4][0], hexes[4][1] + hexes[4][0]], right),
+    ];
+  };
+
+  const tileLabel = (tile: SystemTile) => (
     <>
-      {spot && <span className="tile-spot">{spot}</span>}
       <span className="tile-num">{tile.id}</span>
       {tile.planets.length ? tile.planets.map((p) => `${p.legendary ? '★ ' : ''}${p.name} ${p.resources}/${p.influence}`).join(', ') : t.map.emptySystem}
       {tile.anomaly ? ` (${ANOMALY_LABEL[tile.anomaly]})` : ''}
@@ -418,10 +439,6 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
   );
 
   const personal = !!me && me !== EVERYONE;
-  const spotName = (i: number) => {
-    const spot: SliceSpot | undefined = SLICE_SPOTS[i];
-    return spot ? t.map.spot[spot] : undefined;
-  };
 
   return (
     <div className="view map">
@@ -578,69 +595,78 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
             )}
           </details>
         )}
-        <p className="muted small">{nucleus ? t.map.spotHintNucleus : t.map.spotHint}</p>
+        <p className="muted small">{t.map.sliceLegend}</p>
         {editing && !started && <p className="muted small">{t.map.editHint}</p>}
+        <table className="slice-summary">
+          <thead>
+            <tr>
+              <th>{t.map.slice}</th>
+              <th>{t.map.value}</th>
+              <th>{t.map.optimal}</th>
+              <th>{t.map.features}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...stats.keys()]
+              .sort((a, b) => stats[b].value - stats[a].value || a - b)
+              .map((i) => {
+                const s = stats[i];
+                const taken = owner('slice', i);
+                return (
+                  <tr key={i} className={taken ? 'taken' : ''}>
+                    <td>
+                      <strong>{SLICE_LETTERS[i]}</strong>
+                      {taken && <span className="muted small"> · {taken.name}</span>}
+                    </td>
+                    <td className="slice-value">{s.value}</td>
+                    <td>
+                      <OptimalBadges r={s.optR} i={s.optI} flex={s.flex} />
+                    </td>
+                    <td>
+                      <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
         <div className="slice-list">
           {draft.slices.map((ids, i) => {
             const s = stats[i];
             const taken = owner('slice', i);
             const problems = sliceProblems(s, settings, mode);
-            const head = (
+            const body = (
               <>
                 <span className="slice-head">
                   <strong>
                     {t.map.slice} {SLICE_LETTERS[i]}
                   </strong>
+                  {taken && <span className="slice-owner">{taken.name}</span>}
                   <span className="slice-value">
                     {t.map.value} {s.value}
                   </span>
-                  {taken && <span className="muted small">{taken.name}</span>}
                 </span>
-                <span className="slice-stats">
-                  {t.map.optimal} {s.optResources}/{s.optInfluence} · {t.map.total} {s.resources}/{s.influence}
-                  {s.techs.map((c, j) => (
-                    <span key={j} className="tech-dot" style={{ background: TECH_COLOR_HEX[c] }} />
-                  ))}
-                  {s.wormholes.map((w) => ` ${WORMHOLE_SYMBOL[w]}`).join('')}
-                  {s.legendary ? ' ★' : ''}
+                <span className="slice-sub">
+                  <OptimalBadges r={s.optR} i={s.optI} flex={s.flex} />
+                  <span className="muted small">
+                    {t.map.total} {s.resources}/{s.influence}
+                  </span>
                 </span>
+                <SliceMini label={`${t.map.slice} ${SLICE_LETTERS[i]}`} cells={sliceCells(ids)} onTile={editing && !started ? tapTile : undefined} />
+                <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
                 {problems.length > 0 && <span className="slice-problems">{problems.map((p) => t.map.problem[p]).join(' · ')}</span>}
               </>
             );
             if (editing && !started) {
               return (
                 <div key={i} className="slice-card editing">
-                  {head}
-                  <span className="slice-tiles">
-                    {ids.flatMap((id, j) => {
-                      const tile = byId.get(id);
-                      return tile
-                        ? [
-                            <button key={id} type="button" className={tileClass(tile)} onClick={() => tapTile(id)}>
-                              {tileLabel(tile, spotName(j))}
-                            </button>,
-                          ]
-                        : [];
-                    })}
-                  </span>
+                  {body}
                 </div>
               );
             }
             return (
               <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => choose('slice', i)}>
-                {head}
-                <span className="slice-tiles">
-                  {ids.flatMap((id, j) => {
-                    const tile = byId.get(id);
-                    return tile
-                      ? [
-                          <span key={id} className={isRed(tile) ? 'red' : ''}>
-                            {tileLabel(tile, spotName(j))}
-                          </span>,
-                        ]
-                      : [];
-                  })}
-                </span>
+                {body}
               </button>
             );
           })}
@@ -671,43 +697,31 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
             {seats.map((n, i) => {
               const taken = owner('seat', n);
               const spots = seatNucleus(n);
-              const parts = (['mecatol', 'left', 'right'] as const).flatMap((k) => {
-                const tile = byId.get(nucleus[spots[k]]);
-                return tile ? [{ k, tile }] : [];
-              });
-              const head = (
-                <span className="slice-head">
-                  <strong>{t.map.seat(n)}</strong>
-                  <span className="slice-value">
-                    {t.map.value} {seatValues[i]}
+              const ids = [nucleus[spots.mecatol], nucleus[spots.left], nucleus[spots.right]];
+              const s = sliceStats(ids, byId, settings);
+              const body = (
+                <>
+                  <span className="slice-head">
+                    <strong>{t.map.seat(n)}</strong>
+                    {taken && <span className="slice-owner">{taken.name}</span>}
+                    <span className="slice-value">
+                      {t.map.value} {seatValues[i]}
+                    </span>
                   </span>
-                  {taken && <span className="muted small">{taken.name}</span>}
-                </span>
+                  <SliceMini label={t.map.seat(n)} cells={seatCells(ids)} onTile={editing && !started ? tapTile : undefined} />
+                  <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
+                </>
               );
               if (editing && !started) {
                 return (
                   <div key={n} className="slice-card editing">
-                    {head}
-                    <span className="slice-tiles">
-                      {parts.map(({ k, tile }) => (
-                        <button key={k} type="button" className={tileClass(tile)} onClick={() => tapTile(tile.id)}>
-                          {tileLabel(tile, t.map.seatSpot[k])}
-                        </button>
-                      ))}
-                    </span>
+                    {body}
                   </div>
                 );
               }
               return (
                 <button key={n} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('seat', n)} onClick={() => choose('seat', n)}>
-                  {head}
-                  <span className="slice-tiles">
-                    {parts.map(({ k, tile }) => (
-                      <span key={k} className={isRed(tile) ? 'red' : ''}>
-                        {tileLabel(tile, t.map.seatSpot[k])}
-                      </span>
-                    ))}
-                  </span>
+                  {body}
                 </button>
               );
             })}
