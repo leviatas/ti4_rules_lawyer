@@ -9,7 +9,8 @@ import type { Faction, RuleChapter, SystemTile, Technology } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
 import { GameView } from './views/GameView';
-import { MapView } from './views/MapView';
+import { MapView, isMyDraftTurn, useDraftTurnAlert, useDrafter } from './views/MapView';
+import type { ShareProps } from './components/turn/SharePanel';
 import { RulesView } from './views/RulesView';
 
 type Tab = 'game' | 'map' | 'assist' | 'rules' | 'factions';
@@ -31,6 +32,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('game');
   const { game, update, undo, canUndo, clearUndo, room, create, join, leave } = useGame();
+  const [drafter, setDrafter] = useDrafter();
+  const myDraftTurn = isMyDraftTurn(game.draft, drafter);
+  useDraftTurnAlert(myDraftTurn, game.draft?.picks.length ?? 0, t.map.yourTurn, t.map.notifyBody);
   const selected = game.factions;
   // Invitación a una partida compartida que llegó por link (?p=…), hasta que se acepte o se descarte.
   const [invite, setInvite] = useState<string | null>(readInvite);
@@ -123,6 +127,22 @@ export default function App() {
     setTab('assist');
   };
 
+  const share: ShareProps = {
+    room,
+    create,
+    join: async (code) => {
+      const ok = await join(code);
+      if (ok) setInvite(null);
+      return ok;
+    },
+    leave: () => {
+      leave();
+      setInvite(null);
+    },
+    invite: pendingInvite,
+    dismissInvite: () => setInvite(null),
+  };
+
   const goToStep = (stepId: string) => {
     setTab('rules');
     setTimeout(() => flashTo(stepId), 50);
@@ -156,6 +176,7 @@ export default function App() {
           <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>
             <span className="tab-icon" aria-hidden>
               {item.icon}
+              {item.id === 'map' && myDraftTurn && <span className="tab-alert" />}
             </span>
             <span className="tab-label">{t.tabs[item.id]}</span>
           </button>
@@ -182,21 +203,7 @@ export default function App() {
             canUndo={canUndo}
             clearUndo={clearUndo}
             onAct={act}
-            share={{
-              room,
-              create,
-              join: async (code) => {
-                const ok = await join(code);
-                if (ok) setInvite(null);
-                return ok;
-              },
-              leave: () => {
-                leave();
-                setInvite(null);
-              },
-              invite: pendingInvite,
-              dismissInvite: () => setInvite(null),
-            }}
+            share={share}
           />
         )}
         {visibleRules && factions && tab === 'map' && (
@@ -208,6 +215,9 @@ export default function App() {
             factions={available}
             allFactions={factions}
             onGoToGame={() => setTab('game')}
+            share={share}
+            drafter={drafter}
+            setDrafter={setDrafter}
           />
         )}
         {visibleRules && factions && tab === 'assist' && (

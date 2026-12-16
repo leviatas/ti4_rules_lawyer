@@ -2093,3 +2093,118 @@ details.card > summary .muted {
 .slice-tiles .red {
   color: #ffb4b4;
 }
+
+/* Draft: parámetros, edición de slices e identidad */
+.draft-settings-box {
+  margin: 0.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+}
+
+.draft-settings-box summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.draft-settings-box > .btn {
+  margin-top: 0.6rem;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.num-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.num-field input {
+  width: 100%;
+}
+
+.slice-value {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.slice-problems {
+  font-size: 0.8rem;
+  color: #ffb4b4;
+}
+
+.slice-card.editing {
+  cursor: default;
+}
+
+.tile-btn {
+  text-align: left;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.45rem;
+  margin: 0.1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tile-btn.red {
+  color: #ffb4b4;
+}
+
+.tile-btn.picked {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.tile-btn.other {
+  opacity: 0.45;
+}
+
+.unused-tiles {
+  display: flex;
+  flex-direction: column;
+}
+
+.draft-me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0.25rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+.draft-status.my-turn {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.tab-icon {
+  position: relative;
+}
+
+.tab-alert {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.tile-num {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 0.35rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
