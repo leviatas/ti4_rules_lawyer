@@ -81,6 +81,8 @@ export interface DraftSettings {
   anomaly: Record<Anomaly, number>;
   wormhole: number;
   tech: number;
+  /** Cada space station (+1 commodity para quien la controla). */
+  station: number;
 }
 
 export const DEFAULT_SETTINGS: DraftSettings = {
@@ -91,6 +93,7 @@ export const DEFAULT_SETTINGS: DraftSettings = {
   anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 0 },
   wormhole: 0,
   tech: 0,
+  station: 0,
 };
 
 export function withSettings(s?: Partial<DraftSettings> | null): DraftSettings {
@@ -192,6 +195,10 @@ export interface SliceStats {
   techs: TechColor[];
   wormholes: ('alpha' | 'beta')[];
   legendary: number;
+  /** Nombres de los planetas legendary (para mostrar su habilidad). */
+  legendaryNames: string[];
+  /** Space stations: cada una es +1 commodity. */
+  stations: number;
   blue: number;
   red: number;
   /** Óptimo total más los pesos de los parámetros. */
@@ -199,7 +206,7 @@ export interface SliceStats {
 }
 
 export function sliceStats(ids: number[], byId: Map<number, SystemTile>, settings: DraftSettings = DEFAULT_SETTINGS): SliceStats {
-  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, optR: 0, optI: 0, flex: 0, anomalies: [], techs: [], wormholes: [], legendary: 0, blue: 0, red: 0, value: 0 };
+  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, optR: 0, optI: 0, flex: 0, anomalies: [], legendaryNames: [], stations: 0, techs: [], wormholes: [], legendary: 0, blue: 0, red: 0, value: 0 };
   let extra = 0;
   for (const id of ids) {
     const tile = byId.get(id);
@@ -210,9 +217,10 @@ export function sliceStats(ids: number[], byId: Map<number, SystemTile>, setting
       s.wormholes.push(tile.wormhole);
       extra += settings.wormhole;
     }
-    if (tile.anomaly) {
-      s.anomalies.push(tile.anomaly);
-      extra += settings.anomaly[tile.anomaly] ?? 0;
+    for (const a of [tile.anomaly, tile.anomaly2]) {
+      if (!a) continue;
+      s.anomalies.push(a);
+      extra += settings.anomaly[a] ?? 0;
     }
     for (const p of tile.planets) {
       s.resources += p.resources;
@@ -232,8 +240,13 @@ export function sliceStats(ids: number[], byId: Map<number, SystemTile>, setting
         s.techs.push(p.tech);
         extra += settings.tech;
       }
+      if (p.station) {
+        s.stations++;
+        extra += settings.station;
+      }
       if (p.legendary) {
         s.legendary++;
+        s.legendaryNames.push(p.name);
         extra += settings.legendary[p.name] ?? 0;
       }
     }

@@ -103,6 +103,8 @@ export interface Planet {
   /** Especialidad tecnológica. */
   tech?: TechColor;
   legendary?: boolean;
+  /** Space station (Thunder's Edge): no admite ground forces y suma 1 al commodity value de quien la controla. */
+  station?: boolean;
 }
 
 export type Anomaly = 'asteroid-field' | 'gravity-rift' | 'nebula' | 'supernova' | 'entropic-scar';
@@ -115,4 +117,6 @@ export interface SystemTile {
   planets: Planet[];
   wormhole?: 'alpha' | 'beta';
   anomaly?: Anomaly;
+  /** Segunda anomaly del mismo sistema (ej. The Watchtower). */
+  anomaly2?: Anomaly;
 }

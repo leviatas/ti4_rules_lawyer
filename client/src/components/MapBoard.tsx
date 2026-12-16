@@ -1,29 +1,13 @@
 import { TECH_COLOR_HEX } from '../content';
+import { ANOMALY_LABEL, LegendaryNotes, SystemHex, WORMHOLE_SYMBOL } from './SliceMini';
 import { draftMode, type DraftState, type MapCell } from '../draft';
 import { useI18n } from '../i18n';
-import type { Anomaly, Faction, SystemTile } from '../types';
+import type { Faction, SystemTile } from '../types';
 
 const SIZE = 50; // radio del hexágono, en unidades del viewBox
 const SQRT3 = Math.sqrt(3);
 
-/** Nombres de las anomalies: términos del juego, en inglés en todos los idiomas. */
-export const ANOMALY_LABEL: Record<Anomaly, string> = {
-  'asteroid-field': 'Asteroid field',
-  'gravity-rift': 'Gravity rift',
-  nebula: 'Nebula',
-  supernova: 'Supernova',
-  'entropic-scar': 'Entropic Scar',
-};
-
-const ANOMALY_SHORT: Record<Anomaly, string> = {
-  'asteroid-field': 'Asteroids',
-  'gravity-rift': 'Rift',
-  nebula: 'Nebula',
-  supernova: 'Supernova',
-  'entropic-scar': 'Scar',
-};
-
-export const WORMHOLE_SYMBOL = { alpha: 'α', beta: 'β' } as const;
+export { ANOMALY_LABEL, WORMHOLE_SYMBOL } from './SliceMini';
 
 /** Achica la letra de los textos largos para que entren en el hexágono. */
 function fit(text: string, size: number, maxChars: number): number {
@@ -48,10 +32,12 @@ interface Props {
   factionsById: Map<string, Faction>;
   selected: string | null;
   onSelect: (key: string | null) => void;
+  /** Clases extra por sistema (edición: el elegido y los que no se pueden intercambiar). */
+  tileClass?: (id: number) => string;
 }
 
 /** El mapa de 6 jugadores: Mecatol Rex al medio, los home systems en las puntas. */
-export function MapBoard({ cells, draft, factionsById, selected, onSelect }: Props) {
+export function MapBoard({ cells, draft, factionsById, selected, onSelect, tileClass }: Props) {
   const { t } = useI18n();
   const w = SIZE * 11;
   const h = SIZE * SQRT3 * 7;
@@ -108,45 +94,15 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect }: Pro
           );
         }
 
-        const tile = cell.tile;
-        const lines = tile.planets.length;
-        const top = y - ((lines - 1) * 15) / 2 + 5;
         return (
-          <g
+          <SystemHex
             key={key}
-            className={`hex system${tile.anomaly || !tile.planets.length ? ' red' : ''}${cell.player === null ? ' nucleus' : ''}${active ? ' active' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-label={`${tile.id}`}
+            tile={cell.tile}
+            x={x}
+            y={y}
+            extraClass={`${cell.player === null ? ' nucleus' : ''}${active ? ' active' : ''}${tileClass?.(cell.tile.id) ?? ''}`}
             onClick={() => onSelect(active ? null : key)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') onSelect(active ? null : key);
-            }}
-          >
-            <polygon points={corners(x, y)} />
-            {tile.planets.map((p, i) => (
-              <g key={p.name}>
-                {p.tech && <circle cx={x - 20} cy={top + i * 15 - 4} r={4} fill={TECH_COLOR_HEX[p.tech]} />}
-                <text x={x + 2} y={top + i * 15} className="hex-value">
-                  {p.resources}/{p.influence}
-                  {p.legendary ? '★' : ''}
-                </text>
-              </g>
-            ))}
-            {tile.anomaly && (
-              <text x={x} y={lines ? y + 32 : y + 5} className="hex-small">
-                {ANOMALY_SHORT[tile.anomaly]}
-              </text>
-            )}
-            {tile.wormhole && (
-              <text x={x - 24} y={y - 18} className="hex-wormhole">
-                {WORMHOLE_SYMBOL[tile.wormhole]}
-              </text>
-            )}
-            <text x={x + 24} y={y - 22} className="hex-number">
-              {tile.id}
-            </text>
-          </g>
+          />
         );
       })}
     </svg>
@@ -162,6 +118,7 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
         #{tile.id}
         {tile.wormhole ? ` · ${WORMHOLE_SYMBOL[tile.wormhole]} wormhole` : ''}
         {tile.anomaly ? ` · ${ANOMALY_LABEL[tile.anomaly]}` : ''}
+        {tile.anomaly2 ? ` + ${ANOMALY_LABEL[tile.anomaly2]}` : ''}
       </strong>
       {tile.planets.length ? (
         <ul>
@@ -171,12 +128,14 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
               {p.name} · {p.resources}/{p.influence}
               {p.trait ? ` · ${t.map.trait[p.trait]}` : ''}
               {p.legendary ? ` · ${t.map.legendary}` : ''}
+              {p.station ? ` · ${t.map.station}` : ''}
             </li>
           ))}
         </ul>
       ) : (
         <p className="muted small">{t.map.noPlanets}</p>
       )}
+      <LegendaryNotes names={tile.planets.filter((p) => p.legendary).map((p) => p.name)} />
     </div>
   );
 }
