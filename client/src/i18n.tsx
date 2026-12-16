@@ -115,14 +115,17 @@ const es = {
   map: {
     title: 'Draft del mapa',
     intro:
-      'Milty draft para 6 jugadores: se arman slices de 5 sistemas (3 con planetas y 2 rojos) y cada jugador elige, en orden serpiente, una slice, una facción y su lugar en el orden de speaker. El mapa se arma solo con lo que eligen.',
+      'Milty draft para 3 a 6 jugadores: se arman slices de 5 sistemas (3 con planetas y 2 rojos) y cada jugador elige, en orden serpiente, una slice, una facción y su lugar en el orden de speaker. El mapa se arma solo con lo que eligen.',
     players: 'Jugadores',
     playerName: (n: number) => `Jugador ${n}`,
     sliceCount: 'Slices',
     factionCount: 'Facciones en el pool',
     poolHint: (tiles: number, max: number) =>
       `Hay ${tiles} sistemas según las expansiones de Partida: alcanzan para ${max} slices. El orden del draft se sortea.`,
-    notEnough: 'Hacen falta al menos 6 slices y 6 facciones: revisá las expansiones en Partida.',
+    notEnough: 'Hace falta al menos una slice y una facción por jugador: revisá las expansiones en Partida.',
+    playerCount: 'Cantidad de jugadores',
+    hyperlaneHint: 'Con menos de 6 se usa el mismo mapa y los lugares que sobran van con hyperlanes (de PoK), marcados con una cruz en el mapa.',
+    noMapString: 'Con hyperlanes no se arma el map string: ponelas a mano según el reglamento de PoK para esta cantidad de jugadores.',
     start: 'Armar draft',
     round: (n: number, total: number) => `Ronda ${n} de ${total}`,
     turn: (name: string) => `Le toca a ${name}`,
@@ -150,7 +153,7 @@ const es = {
     mode: 'Formato',
     modeName: { milty: 'Milty', nucleus: 'Nucleus' },
     introNucleus:
-      'Nucleus para 6 jugadores: el centro (los sistemas pegados a Mecatol y los equidistantes) viene armado y balanceado, y las slices son de 3 sistemas (2 con planetas y 1 rojo) alrededor de tu home. Cada jugador elige, en orden serpiente, una slice, un asiento en el mapa (que trae su parte del centro), una facción y su lugar en el orden de speaker.',
+      'Nucleus para 3 a 6 jugadores: el centro (los sistemas pegados a Mecatol y los equidistantes) viene armado y balanceado, y las slices son de 3 sistemas (2 con planetas y 1 rojo) alrededor de tu home. Cada jugador elige, en orden serpiente, una slice, un asiento en el mapa (que trae su parte del centro), una facción y su lugar en el orden de speaker.',
     turnHintNucleus: 'Elegí una slice, un asiento, una facción o un lugar en el orden de speaker.',
     pickSeat: 'Asientos',
     seat: (n: number) => `Asiento ${n}`,
@@ -447,14 +450,17 @@ const en: Messages = {
   map: {
     title: 'Map draft',
     intro:
-      'Milty draft for 6 players: slices of 5 systems (3 with planets and 2 red) are dealt and, in snake order, each player picks a slice, a faction and a spot in speaker order. The map builds itself from those picks.',
+      'Milty draft for 3 to 6 players: slices of 5 systems (3 with planets and 2 red) are dealt and, in snake order, each player picks a slice, a faction and a spot in speaker order. The map builds itself from those picks.',
     players: 'Players',
     playerName: (n: number) => `Player ${n}`,
     sliceCount: 'Slices',
     factionCount: 'Factions in the pool',
     poolHint: (tiles: number, max: number) =>
       `There are ${tiles} systems with the expansions chosen in Game: enough for ${max} slices. Draft order is random.`,
-    notEnough: 'You need at least 6 slices and 6 factions: check the expansions in Game.',
+    notEnough: 'You need at least one slice and one faction per player: check the expansions in Game.',
+    playerCount: 'Number of players',
+    hyperlaneHint: 'With fewer than 6, the same map is used and the leftover spots get hyperlanes (from PoK), marked with a cross on the map.',
+    noMapString: 'With hyperlanes the map string is not built: place them by hand following the PoK rules for this player count.',
     start: 'Start draft',
     round: (n: number, total: number) => `Round ${n} of ${total}`,
     turn: (name: string) => `${name}'s pick`,
@@ -482,7 +488,7 @@ const en: Messages = {
     mode: 'Format',
     modeName: { milty: 'Milty', nucleus: 'Nucleus' },
     introNucleus:
-      'Nucleus for 6 players: the center (the systems next to Mecatol and the equidistant ones) comes pre-built and balanced, and slices are 3 systems (2 with planets and 1 red) around your home. In snake order, each player picks a slice, a seat on the map (which comes with its part of the center), a faction and their place in the speaker order.',
+      'Nucleus for 3 to 6 players: the center (the systems next to Mecatol and the equidistant ones) comes pre-built and balanced, and slices are 3 systems (2 with planets and 1 red) around your home. In snake order, each player picks a slice, a seat on the map (which comes with its part of the center), a faction and their place in the speaker order.',
     turnHintNucleus: 'Pick a slice, a seat, a faction or a place in the speaker order.',
     pickSeat: 'Seats',
     seat: (n: number) => `Seat ${n}`,
@@ -777,14 +783,17 @@ const it: Messages = {
   map: {
     title: 'Draft della mappa',
     intro:
-      'Milty draft per 6 giocatori: si preparano slice di 5 sistemi (3 con pianeti e 2 rossi) e ogni giocatore sceglie, in ordine a serpentina, una slice, una fazione e il suo posto nell\'ordine di speaker. La mappa si compone da sola con le scelte.',
+      'Milty draft per 3-6 giocatori: si preparano slice di 5 sistemi (3 con pianeti e 2 rossi) e ogni giocatore sceglie, in ordine a serpentina, una slice, una fazione e il suo posto nell\'ordine di speaker. La mappa si compone da sola con le scelte.',
     players: 'Giocatori',
     playerName: (n: number) => `Giocatore ${n}`,
     sliceCount: 'Slice',
     factionCount: 'Fazioni nel pool',
     poolHint: (tiles: number, max: number) =>
       `Ci sono ${tiles} sistemi con le espansioni scelte in Partita: bastano per ${max} slice. L'ordine del draft è casuale.`,
-    notEnough: 'Servono almeno 6 slice e 6 fazioni: controlla le espansioni in Partita.',
+    notEnough: 'Serve almeno una slice e una fazione per giocatore: controlla le espansioni in Partita.',
+    playerCount: 'Numero di giocatori',
+    hyperlaneHint: 'Con meno di 6 si usa la stessa mappa e i posti che avanzano vanno con hyperlanes (di PoK), segnati con una croce sulla mappa.',
+    noMapString: 'Con hyperlanes la map string non si costruisce: mettile a mano secondo il regolamento di PoK per questo numero di giocatori.',
     start: 'Inizia il draft',
     round: (n: number, total: number) => `Round ${n} di ${total}`,
     turn: (name: string) => `Tocca a ${name}`,
@@ -812,7 +821,7 @@ const it: Messages = {
     mode: 'Formato',
     modeName: { milty: 'Milty', nucleus: 'Nucleus' },
     introNucleus:
-      'Nucleus per 6 giocatori: il centro (i sistemi accanto a Mecatol e quelli equidistanti) è già costruito e bilanciato, e le slice sono di 3 sistemi (2 con pianeti e 1 rosso) intorno al tuo home. A serpentina, ogni giocatore sceglie una slice, un posto sulla mappa (che porta la sua parte di centro), una fazione e il suo posto nell\'ordine di speaker.',
+      'Nucleus per 3-6 giocatori: il centro (i sistemi accanto a Mecatol e quelli equidistanti) è già costruito e bilanciato, e le slice sono di 3 sistemi (2 con pianeti e 1 rosso) intorno al tuo home. A serpentina, ogni giocatore sceglie una slice, un posto sulla mappa (che porta la sua parte di centro), una fazione e il suo posto nell\'ordine di speaker.',
     turnHintNucleus: "Scegli una slice, un posto, una fazione o un posto nell'ordine di speaker.",
     pickSeat: 'Posti',
     seat: (n: number) => `Posto ${n}`,
