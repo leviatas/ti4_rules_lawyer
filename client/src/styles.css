@@ -2208,3 +2208,16 @@ details.card > summary .muted {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Draft: lugar de cada sistema y centro de Nucleus */
+.tile-spot {
+  display: inline-block;
+  min-width: 6.5rem;
+  margin-right: 0.35rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.map-board .hex.nucleus polygon {
+  stroke: #8a7a3a;
+}

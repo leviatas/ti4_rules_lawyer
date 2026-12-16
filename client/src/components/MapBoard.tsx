@@ -1,5 +1,5 @@
 import { TECH_COLOR_HEX } from '../content';
-import type { DraftState, MapCell } from '../draft';
+import { draftMode, type DraftState, type MapCell } from '../draft';
 import { useI18n } from '../i18n';
 import type { Anomaly, Faction, SystemTile } from '../types';
 
@@ -12,6 +12,7 @@ export const ANOMALY_LABEL: Record<Anomaly, string> = {
   'gravity-rift': 'Gravity rift',
   nebula: 'Nebula',
   supernova: 'Supernova',
+  'entropic-scar': 'Entropic Scar',
 };
 
 const ANOMALY_SHORT: Record<Anomaly, string> = {
@@ -19,6 +20,7 @@ const ANOMALY_SHORT: Record<Anomaly, string> = {
   'gravity-rift': 'Rift',
   nebula: 'Nebula',
   supernova: 'Supernova',
+  'entropic-scar': 'Scar',
 };
 
 export const WORMHOLE_SYMBOL = { alpha: 'α', beta: 'β' } as const;
@@ -59,7 +61,7 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect }: Pro
       {[...cells.entries()].map(([key, cell]) => {
         const [x, y] = center(key);
         const active = key === selected;
-        const player = 'player' in cell ? draft.players[cell.player] : null;
+        const player = 'player' in cell && cell.player !== null ? draft.players[cell.player] : null;
         const faction = player?.faction ? factionsById.get(player.faction) : undefined;
 
         if (cell.kind === 'mecatol') {
@@ -81,7 +83,7 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect }: Pro
             <g key={key} className="hex open">
               <polygon points={corners(x, y)} />
               <text x={x} y={y + 5} className="hex-title">
-                {t.map.position(cell.position)}
+                {draftMode(draft) === 'nucleus' ? t.map.seat(cell.position) : t.map.position(cell.position)}
               </text>
             </g>
           );
@@ -112,7 +114,7 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect }: Pro
         return (
           <g
             key={key}
-            className={`hex system${tile.anomaly || !tile.planets.length ? ' red' : ''}${active ? ' active' : ''}`}
+            className={`hex system${tile.anomaly || !tile.planets.length ? ' red' : ''}${cell.player === null ? ' nucleus' : ''}${active ? ' active' : ''}`}
             role="button"
             tabIndex={0}
             aria-label={`${tile.id}`}
