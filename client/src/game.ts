@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_EXPANSIONS } from './content';
+import type { DraftState } from './draft';
 import { RoomSync, createRoom, fetchRoom, type RoomStatus } from './room';
 import type { Expansion } from './types';
 
@@ -120,6 +121,8 @@ export interface GameState {
   techMode: 'all' | 'tracked';
   /** Por facción: technologies genéricas (id) y, en modo 'tracked', las de facción (id de habilidad). */
   techs: Record<string, string[]>;
+  /** Draft del mapa (ver draft.ts); null si no hay. */
+  draft: DraftState | null;
 }
 
 const KEY = 'ti4rl.game';
@@ -153,6 +156,7 @@ export const NEW_GAME: GameState = {
   version: 3,
   techMode: 'all',
   techs: {},
+  draft: null,
 };
 
 const ROOM_KEY = 'ti4rl.room';

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { validateData } from './checkData.js';
 import { LANGS, contentFor, parseLang } from './i18n/index.js';
 import { roomsRouter } from './rooms.js';
+import { tiles } from './data/tiles.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -37,6 +38,12 @@ app.get('/api/factions', (req, res) => {
 app.get('/api/technologies', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.json(contentFor(parseLang(req.query.lang)).technologies);
+});
+
+// Sistemas para el draft del mapa (los nombres van en inglés en todos los idiomas).
+app.get('/api/tiles', (_req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(tiles);
 });
 
 // Partidas compartidas entre dispositivos (ver rooms.ts).

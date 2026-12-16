@@ -4,17 +4,19 @@ import { STRATEGY_CARDS, type ActionKind } from './assistant';
 import { useGame } from './game';
 import { LANGS, useI18n, type Lang } from './i18n';
 import { buildInteractions, flashTo, readInvite, stepIndex, writeUrl } from './lib';
-import { activeExpansions, factionsFor, inPlay, rulesFor, techsFor } from './content';
-import type { Faction, RuleChapter, Technology } from './types';
+import { activeExpansions, factionsFor, hasExpansion, inPlay, rulesFor, techsFor } from './content';
+import type { Faction, RuleChapter, SystemTile, Technology } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
 import { GameView } from './views/GameView';
+import { MapView } from './views/MapView';
 import { RulesView } from './views/RulesView';
 
-type Tab = 'game' | 'assist' | 'rules' | 'factions';
+type Tab = 'game' | 'map' | 'assist' | 'rules' | 'factions';
 
 const TABS: { id: Tab; icon: string }[] = [
   { id: 'game', icon: '⬢' },
+  { id: 'map', icon: '⬡' },
   { id: 'assist', icon: '⚔' },
   { id: 'rules', icon: '☰' },
   { id: 'factions', icon: '◎' },
@@ -25,6 +27,7 @@ export default function App() {
   const [rules, setRules] = useState<RuleChapter[] | null>(null);
   const [factions, setFactions] = useState<Faction[] | null>(null);
   const [technologies, setTechnologies] = useState<Technology[]>([]);
+  const [tiles, setTiles] = useState<SystemTile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('game');
   const { game, update, undo, canUndo, clearUndo, room, create, join, leave } = useGame();
@@ -45,6 +48,7 @@ export default function App() {
   const visibleRules = useMemo(() => (rules ? rulesFor(rules, enabled) : null), [rules, enabled]);
   const techs = useMemo(() => techsFor(technologies, enabled), [technologies, enabled]);
   const techById = useMemo(() => new Map(techs.map((tech) => [tech.id, tech])), [techs]);
+  const activeTiles = useMemo(() => tiles.filter((tile) => hasExpansion(enabled, tile.expansion)), [tiles, enabled]);
   // Respeta el orden de la lista de facciones, no el orden en que se tocaron.
   const table = useMemo(() => available.filter((f) => selected.includes(f.id)), [available, selected]);
   // La mesa como está en la partida: con las technologies que tiene cada uno.
@@ -75,6 +79,11 @@ export default function App() {
 
   const roomCode = room?.code ?? null;
   const pendingInvite = invite && invite !== roomCode ? invite : null;
+  // Los sistemas del mapa no dependen del idioma: se piden una vez.
+  useEffect(() => {
+    api.tiles().then(setTiles, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
   useEffect(() => {
     writeUrl(selected, roomCode ?? pendingInvite);
   }, [selected, roomCode, pendingInvite]);
@@ -188,6 +197,17 @@ export default function App() {
               invite: pendingInvite,
               dismissInvite: () => setInvite(null),
             }}
+          />
+        )}
+        {visibleRules && factions && tab === 'map' && (
+          <MapView
+            game={game}
+            update={update}
+            tiles={activeTiles}
+            allTiles={tiles}
+            factions={available}
+            allFactions={factions}
+            onGoToGame={() => setTab('game')}
           />
         )}
         {visibleRules && factions && tab === 'assist' && (
