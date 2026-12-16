@@ -3,7 +3,7 @@ import { api } from './api';
 import { STRATEGY_CARDS, type ActionKind } from './assistant';
 import { useGame } from './game';
 import { LANGS, useI18n, type Lang } from './i18n';
-import { buildInteractions, flashTo, readSelection, stepIndex, writeSelection } from './lib';
+import { buildInteractions, flashTo, readInvite, stepIndex, writeUrl } from './lib';
 import { activeExpansions, factionsFor, inPlay, rulesFor, techsFor } from './content';
 import type { Faction, RuleChapter, Technology } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
@@ -26,9 +26,11 @@ export default function App() {
   const [factions, setFactions] = useState<Faction[] | null>(null);
   const [technologies, setTechnologies] = useState<Technology[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string[]>(readSelection);
   const [tab, setTab] = useState<Tab>('game');
-  const { game, update, undo, canUndo, clearUndo } = useGame();
+  const { game, update, undo, canUndo, clearUndo, room, create, join, leave } = useGame();
+  const selected = game.factions;
+  // Invitación a una partida compartida que llegó por link (?p=…), hasta que se acepte o se descarte.
+  const [invite, setInvite] = useState<string | null>(readInvite);
   const [assistant, setAssistant] = useState<AssistantState>({
     kind: 'attack',
     target: null,
@@ -71,9 +73,11 @@ export default function App() {
     };
   }, [lang]);
 
+  const roomCode = room?.code ?? null;
+  const pendingInvite = invite && invite !== roomCode ? invite : null;
   useEffect(() => {
-    writeSelection(selected);
-  }, [selected]);
+    writeUrl(selected, roomCode ?? pendingInvite);
+  }, [selected, roomCode, pendingInvite]);
 
   // Si una facción sale de la mesa (o se apaga su expansión), deja de ser "yo", speaker o rival.
   useEffect(() => {
@@ -100,7 +104,7 @@ export default function App() {
 
 
   const toggle = (id: string) =>
-    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    update((g) => ({ factions: g.factions.includes(id) ? g.factions.filter((x) => x !== id) : [...g.factions, id] }));
 
   /** Abre el asistente; desde el turnero, como la facción que tiene el turno. */
   const act = (kind: ActionKind, faction?: string, card?: number) => {
@@ -169,6 +173,21 @@ export default function App() {
             canUndo={canUndo}
             clearUndo={clearUndo}
             onAct={act}
+            share={{
+              room,
+              create,
+              join: async (code) => {
+                const ok = await join(code);
+                if (ok) setInvite(null);
+                return ok;
+              },
+              leave: () => {
+                leave();
+                setInvite(null);
+              },
+              invite: pendingInvite,
+              dismissInvite: () => setInvite(null),
+            }}
           />
         )}
         {visibleRules && factions && tab === 'assist' && (

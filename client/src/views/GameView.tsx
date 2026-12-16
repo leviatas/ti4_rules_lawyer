@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { ActionKind } from '../assistant';
 import { useConfirm } from '../components/ConfirmDialog';
 import { FactionChoice, FactionPicker } from '../components/FactionPicker';
@@ -8,6 +8,7 @@ import { AgendaPanel } from '../components/turn/AgendaPanel';
 import { colorOf, nameOf } from '../components/turn/common';
 import { EndGame } from '../components/turn/EndGame';
 import { IdleWatch } from '../components/turn/IdleWatch';
+import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import { SeatsEditor } from '../components/turn/SeatsEditor';
 import { StatusPanel } from '../components/turn/StatusPanel';
 import { StrategyPanel } from '../components/turn/StrategyPanel';
@@ -36,9 +37,10 @@ interface Props {
   canUndo: boolean;
   clearUndo: () => void;
   onAct: (kind: ActionKind, faction?: string, card?: number) => void;
+  share: ShareProps;
 }
 
-export function GameView({ factions, table, fullTable, techs, selected, onToggleFaction, rules, interactions, game, update, undo, canUndo, clearUndo, onAct }: Props) {
+export function GameView({ factions, table, fullTable, techs, selected, onToggleFaction, rules, interactions, game, update, undo, canUndo, clearUndo, onAct, share }: Props) {
   const { t } = useI18n();
   const confirm = useConfirm();
   const now = useNow();
@@ -50,6 +52,8 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
   const clock = liveClock(game, now);
   const ready = game.seats.length >= 2;
   const reached = leader(game);
+  // Abierto mientras falten facciones; después se cierra con "Listo" (o tocando el título), no solo.
+  const [pickerOpen, setPickerOpen] = useState(table.length < 2);
 
   /** Una jugada del turnero: se puede deshacer y, la primera vez, arranca el reloj. */
   const play = (patch: Patch) =>
@@ -79,6 +83,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
     update((g) => ({
       ...NEW_GAME,
       me: g.me,
+      factions: g.factions,
       goal: g.goal,
       seats: g.seats,
       colors: g.colors,
@@ -103,6 +108,8 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
   return (
     <div className="view game">
       <IdleWatch game={game} update={update} now={now} />
+
+      <SharePanel {...share} />
 
       <section className="card">
         <h3 className="field-label first">{t.expansions.title}</h3>
@@ -129,12 +136,19 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
         </div>
         <p className="muted small">{t.expansions.hint}</p>
 
-        <details open={table.length < 2}>
+        <details open={pickerOpen} onToggle={(e) => setPickerOpen(e.currentTarget.open)}>
           <summary>
             <h2>{t.game.table}</h2>
             <span className="muted">{table.length ? table.map((f) => f.shortName).join(', ') : t.game.pickFactions}</span>
           </summary>
           <FactionPicker factions={factions} selected={selected} onToggle={onToggleFaction} />
+          {table.length > 0 && (
+            <div className="picker-done">
+              <button type="button" className="btn small-btn" onClick={() => setPickerOpen(false)}>
+                {t.game.done}
+              </button>
+            </div>
+          )}
         </details>
 
         {table.length > 0 && (

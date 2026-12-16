@@ -3,6 +3,9 @@ services:
     build: ./server
     environment:
       PORT: 4000
+    volumes:
+      # Partidas compartidas: sobreviven a los redeploys.
+      - rooms:/data
     restart: unless-stopped
 
   client:
@@ -28,3 +31,6 @@ services:
     restart: unless-stopped
     profiles:
       - cloudflare
+
+volumes:
+  rooms:
