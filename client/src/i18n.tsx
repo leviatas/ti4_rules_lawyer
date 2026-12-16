@@ -157,12 +157,11 @@ const es = {
     seatHint:
       'Cada asiento trae el sistema pegado a Mecatol que tiene adelante y los dos equidistantes que comparte con sus vecinos (cuentan la mitad en el valor). El asiento 1 va abajo y los demás siguen en sentido horario.',
     positionHintNucleus: 'El 1 es el speaker; el orden de juego sigue el orden de speaker, no el asiento en el mapa.',
-    spot: { right: 'Derecha', left: 'Izquierda', front: 'Adelante', mecatol: 'Junto a Mecatol', equidistant: 'Equidistante izq.' },
-    seatSpot: { mecatol: 'Junto a Mecatol', left: 'Equidistante izq.', right: 'Equidistante der.' },
-    spotHint:
-      'Dónde va cada sistema, mirando desde tu home hacia Mecatol: derecha e izquierda son tus vecinos del anillo de afuera, adelante el que queda entre tu home y Mecatol, después el pegado a Mecatol y el equidistante (el que compartís con el jugador de tu izquierda). Si dos anomalies o dos wormholes iguales quedarían pegados, el mapa los reacomoda.',
-    spotHintNucleus:
-      'Dónde va cada sistema, mirando desde tu home hacia Mecatol: derecha e izquierda son tus vecinos del anillo de afuera y adelante el que queda entre tu home y el centro. Si dos anomalies o dos wormholes iguales quedarían pegados, el mapa los reacomoda.',
+    techName: { biotic: 'Biotic', propulsion: 'Propulsion', cybernetic: 'Cybernetic', warfare: 'Warfare' },
+    features: 'Destacado',
+    optimalHint: 'Óptimo: resources (amarillo), influence (azul), flex (violeta) y el total.',
+    sliceLegend:
+      'Cada slice se ve como queda en la mesa, con tu home abajo (verde). Planetas: rojo hazardous, verde industrial, azul cultural; adentro, resources (amarillo) e influence (azul); el punto de color es la especialidad tecnológica y el ★ marca los legendary. Óptimo: lo que va a resources, a influence y flex (planetas que dan lo mismo). Si dos anomalies o dos wormholes iguales quedarían pegados, el mapa los reacomoda.',
     pickPosition: 'Orden de speaker',
     positionHint: 'El 1 es el speaker; los demás se sientan en sentido horario. En el mapa, el speaker va abajo.',
     position: (n: number) => (n === 1 ? 'Speaker' : `${n}º`),
@@ -478,12 +477,11 @@ const en: Messages = {
     seatHint:
       'Each seat comes with the system next to Mecatol in front of it and the two equidistant systems it shares with its neighbors (they count half in the value). Seat 1 is at the bottom and the rest follow clockwise.',
     positionHintNucleus: '1 is the speaker; turn order follows the speaker order, not the seat on the map.',
-    spot: { right: 'Right', left: 'Left', front: 'Front', mecatol: 'Next to Mecatol', equidistant: 'Equidistant (left)' },
-    seatSpot: { mecatol: 'Next to Mecatol', left: 'Equidistant (left)', right: 'Equidistant (right)' },
-    spotHint:
-      'Where each system goes, looking from your home toward Mecatol: right and left are your neighbors in the outer ring, front is the one between your home and Mecatol, then the one next to Mecatol and the equidistant one (shared with the player on your left). If two anomalies or two matching wormholes would end up adjacent, the map rearranges them.',
-    spotHintNucleus:
-      'Where each system goes, looking from your home toward Mecatol: right and left are your neighbors in the outer ring, and front is the one between your home and the center. If two anomalies or two matching wormholes would end up adjacent, the map rearranges them.',
+    techName: { biotic: 'Biotic', propulsion: 'Propulsion', cybernetic: 'Cybernetic', warfare: 'Warfare' },
+    features: 'Highlights',
+    optimalHint: 'Optimal: resources (yellow), influence (blue), flex (purple) and the total.',
+    sliceLegend:
+      'Each slice is shown as it will sit on the table, with your home at the bottom (green). Planets: red hazardous, green industrial, blue cultural; inside, resources (yellow) and influence (blue); the colored dot is the tech specialty and ★ marks legendaries. Optimal: what goes to resources, to influence, and flex (planets worth the same either way). If two anomalies or two matching wormholes would end up adjacent, the map rearranges them.',
     pickPosition: 'Speaker order',
     positionHint: '1 is the speaker; the rest sit clockwise. On the map, the speaker is at the bottom.',
     position: (n: number) => (n === 1 ? 'Speaker' : `#${n}`),
@@ -797,12 +795,11 @@ const it: Messages = {
     seatHint:
       'Ogni posto porta il sistema accanto a Mecatol che ha davanti e i due equidistanti che condivide con i vicini (valgono la metà). Il posto 1 è in basso e gli altri seguono in senso orario.',
     positionHintNucleus: "L'1 è lo speaker; l'ordine di gioco segue l'ordine di speaker, non il posto sulla mappa.",
-    spot: { right: 'Destra', left: 'Sinistra', front: 'Davanti', mecatol: 'Accanto a Mecatol', equidistant: 'Equidistante sx' },
-    seatSpot: { mecatol: 'Accanto a Mecatol', left: 'Equidistante sx', right: 'Equidistante dx' },
-    spotHint:
-      "Dove va ogni sistema, guardando dal tuo home verso Mecatol: destra e sinistra sono i vicini nell'anello esterno, davanti quello tra il tuo home e Mecatol, poi quello accanto a Mecatol e l'equidistante (condiviso con il giocatore alla tua sinistra). Se due anomalies o due wormholes uguali finirebbero adiacenti, la mappa li riordina.",
-    spotHintNucleus:
-      "Dove va ogni sistema, guardando dal tuo home verso Mecatol: destra e sinistra sono i vicini nell'anello esterno e davanti quello tra il tuo home e il centro. Se due anomalies o due wormholes uguali finirebbero adiacenti, la mappa li riordina.",
+    techName: { biotic: 'Biotic', propulsion: 'Propulsion', cybernetic: 'Cybernetic', warfare: 'Warfare' },
+    features: 'In evidenza',
+    optimalHint: 'Ottimale: resources (giallo), influence (blu), flex (viola) e il totale.',
+    sliceLegend:
+      "Ogni slice si vede come sarà sul tavolo, con il tuo home in basso (verde). Pianeti: rosso hazardous, verde industrial, blu cultural; dentro, resources (giallo) e influence (blu); il punto colorato è la specialità tecnologica e ★ indica i legendary. Ottimale: quanto va a resources, a influence e flex (pianeti che valgono uguale). Se due anomalies o due wormholes uguali finirebbero adiacenti, la mappa li riordina.",
     pickPosition: 'Ordine di speaker',
     positionHint: "L'1 è lo speaker; gli altri siedono in senso orario. Sulla mappa lo speaker è in basso.",
     position: (n: number) => (n === 1 ? 'Speaker' : `${n}º`),

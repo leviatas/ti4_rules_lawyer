@@ -184,6 +184,11 @@ export interface SliceStats {
   /** Valor óptimo: cada planeta cuenta sólo por lo que más da (si empata, mitad y mitad). */
   optResources: number;
   optInfluence: number;
+  /** El óptimo separado: lo que va sólo a resources, sólo a influence, y los planetas que dan lo mismo (flex). */
+  optR: number;
+  optI: number;
+  flex: number;
+  anomalies: Anomaly[];
   techs: TechColor[];
   wormholes: ('alpha' | 'beta')[];
   legendary: number;
@@ -194,7 +199,7 @@ export interface SliceStats {
 }
 
 export function sliceStats(ids: number[], byId: Map<number, SystemTile>, settings: DraftSettings = DEFAULT_SETTINGS): SliceStats {
-  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, techs: [], wormholes: [], legendary: 0, blue: 0, red: 0, value: 0 };
+  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, optR: 0, optI: 0, flex: 0, anomalies: [], techs: [], wormholes: [], legendary: 0, blue: 0, red: 0, value: 0 };
   let extra = 0;
   for (const id of ids) {
     const tile = byId.get(id);
@@ -205,13 +210,21 @@ export function sliceStats(ids: number[], byId: Map<number, SystemTile>, setting
       s.wormholes.push(tile.wormhole);
       extra += settings.wormhole;
     }
-    if (tile.anomaly) extra += settings.anomaly[tile.anomaly] ?? 0;
+    if (tile.anomaly) {
+      s.anomalies.push(tile.anomaly);
+      extra += settings.anomaly[tile.anomaly] ?? 0;
+    }
     for (const p of tile.planets) {
       s.resources += p.resources;
       s.influence += p.influence;
-      if (p.resources > p.influence) s.optResources += p.resources;
-      else if (p.influence > p.resources) s.optInfluence += p.influence;
-      else {
+      if (p.resources > p.influence) {
+        s.optResources += p.resources;
+        s.optR += p.resources;
+      } else if (p.influence > p.resources) {
+        s.optInfluence += p.influence;
+        s.optI += p.influence;
+      } else {
+        s.flex += p.resources;
         s.optResources += p.resources / 2;
         s.optInfluence += p.influence / 2;
       }
