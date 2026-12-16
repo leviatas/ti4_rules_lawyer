@@ -2209,10 +2209,6 @@ details.card > summary .muted {
   font-variant-numeric: tabular-nums;
 }
 
-/* Draft: centro de Nucleus */
-.map-board .hex.nucleus polygon {
-  stroke: #8a7a3a;
-}
 
 /* Draft: mini mapa de cada slice, óptimo y lo destacado */
 .slice-mini {
@@ -2223,19 +2219,80 @@ details.card > summary .muted {
   margin: 0.2rem auto;
 }
 
-.slice-mini .mini-hex polygon {
+.slice-mini .mini-hex polygon,
+.sys-hex polygon {
   fill: #23366b;
   stroke: #3d5494;
   stroke-width: 2;
 }
 
-.slice-mini .mini-hex.empty polygon {
-  fill: #1b2547;
+/* Vacíos: azules como el resto (los rojos quedan para las anomalies). */
+.sys-hex.empty polygon {
+  fill: #1f2f5e;
 }
 
-.slice-mini .mini-hex.anomaly polygon {
+.sys-hex.anomaly polygon {
+  fill: #1a1f3a;
   stroke: #e0414b;
   stroke-width: 4;
+}
+
+.sys-hex .art.asteroids circle {
+  fill: #9a8f80;
+  stroke: #4a4238;
+}
+
+.sys-hex .art.nebula ellipse {
+  fill: #9b4dca;
+  opacity: 0.45;
+}
+
+.sys-hex .art.rift .rift-glow {
+  fill: none;
+  stroke: #e6e9ff;
+  stroke-width: 3;
+  opacity: 0.8;
+}
+
+.sys-hex .art.rift .rift-hole {
+  fill: #000;
+}
+
+.sys-hex .art.supernova .nova-1 {
+  fill: #b3261e;
+  opacity: 0.7;
+}
+
+.sys-hex .art.supernova .nova-2 {
+  fill: #f08c2a;
+}
+
+.sys-hex .art.supernova .nova-3 {
+  fill: #ffe27a;
+}
+
+.sys-hex .art.scar polyline {
+  fill: none;
+  stroke: #3fd5e0;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.sys-hex.nucleus polygon {
+  stroke: #8a7a3a;
+}
+
+.sys-hex.active polygon,
+.sys-hex.clickable:focus-visible polygon {
+  stroke: var(--gold);
+  stroke-width: 4;
+}
+
+.mini-station-ring {
+  fill: none;
+  stroke: #d1d5db;
+  stroke-width: 2;
 }
 
 .slice-mini .mini-hex.home polygon {
@@ -2253,48 +2310,49 @@ details.card > summary .muted {
   stroke-dasharray: 6 5;
 }
 
-.slice-mini .mini-hex.clickable {
+.sys-hex.clickable {
   cursor: pointer;
   outline: none;
 }
 
-.slice-mini .mini-hex.picked polygon {
+.sys-hex.picked polygon {
   stroke: var(--gold);
   stroke-width: 5;
 }
 
-.slice-mini .mini-hex.dim {
+.sys-hex.dim {
   opacity: 0.35;
 }
 
-.slice-mini text {
+.slice-mini text,
+.map-board .sys-hex text {
   text-anchor: middle;
   font-family: system-ui, sans-serif;
   fill: #fff;
 }
 
-.slice-mini .mini-num {
+.mini-num {
   font-size: 10px;
   font-weight: 700;
   fill: #c9d3ee;
 }
 
-.slice-mini .mini-ri {
+.mini-ri {
   font-weight: 800;
   paint-order: stroke;
   stroke: #0b1020;
   stroke-width: 2.5px;
 }
 
-.slice-mini .mini-r {
+.mini-r {
   fill: #ffd84d;
 }
 
-.slice-mini .mini-i {
+.mini-i {
   fill: #8fd3ff;
 }
 
-.slice-mini .mini-name {
+.mini-name {
   font-size: 8px;
   font-weight: 600;
   paint-order: stroke;
@@ -2302,23 +2360,23 @@ details.card > summary .muted {
   stroke-width: 2px;
 }
 
-.slice-mini .mini-star {
+.mini-star {
   font-size: 11px;
   fill: #f5c542;
 }
 
-.slice-mini .mini-anomaly {
+.mini-anomaly {
   font-size: 9px;
   font-weight: 700;
   fill: #ff9aa0;
 }
 
-.slice-mini .mini-wormhole {
+.mini-wormhole {
   fill: #1f8a4c;
   stroke: #0b1020;
 }
 
-.slice-mini .mini-wormhole-text {
+.mini-wormhole-text {
   font-weight: 800;
 }
 
@@ -2426,4 +2484,44 @@ details.card > summary .muted {
 
 .slice-summary .slice-value {
   margin: 0;
+}
+
+.slice-features .feat.station {
+  background: #9ca3af;
+}
+
+.legendary-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.legendary-notes strong {
+  color: #f5c542;
+}
+
+.tile-info .legendary-notes {
+  margin-top: 0.4rem;
+}
+
+.slice-features .feat.anomaly.nebula {
+  border-color: #9b4dca;
+  color: #d3a6f2;
+}
+
+.slice-features .feat.anomaly.supernova {
+  border-color: #f08c2a;
+  color: #ffc07a;
+}
+
+.slice-features .feat.anomaly.asteroid-field {
+  border-color: #9a8f80;
+  color: #d6cbbb;
+}
+
+.slice-features .feat.anomaly.entropic-scar {
+  border-color: #3fd5e0;
+  color: #9ff0f5;
 }

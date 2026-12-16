@@ -2,11 +2,21 @@ import { TECH_COLOR_HEX } from '../content';
 import type { Hex } from '../draft';
 import { useI18n } from '../i18n';
 import type { Anomaly, Planet, PlanetTrait, SystemTile, TechColor } from '../types';
-import { ANOMALY_LABEL, WORMHOLE_SYMBOL } from './MapBoard';
 
 // Mini mapa de una slice (o de un asiento de Nucleus): el home abajo y los
 // sistemas alrededor tal como van a quedar en la mesa, con cada planeta como
 // un círculo del color de su trait y sus resources/influence adentro.
+
+/** Nombres de las anomalies: términos del juego, en inglés en todos los idiomas. */
+export const ANOMALY_LABEL: Record<Anomaly, string> = {
+  'asteroid-field': 'Asteroid field',
+  'gravity-rift': 'Gravity rift',
+  nebula: 'Nebula',
+  supernova: 'Supernova',
+  'entropic-scar': 'Entropic Scar',
+};
+
+export const WORMHOLE_SYMBOL = { alpha: 'α', beta: 'β' } as const;
 
 const S = 50;
 const SQRT3 = Math.sqrt(3);
@@ -51,10 +61,20 @@ export interface MiniCell {
 function PlanetDot({ p, x, y, r, showName, nameWidth }: { p: Planet; x: number; y: number; r: number; showName: boolean; nameWidth: number }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={r} fill={p.trait ? TRAIT_FILL[p.trait] : '#555c70'} stroke={p.legendary ? '#f5c542' : '#0b1020'} strokeWidth={p.legendary ? 2.5 : 1.5} />
+      {p.station && <ellipse cx={x} cy={y} rx={r + 6} ry={r * 0.5} className="mini-station-ring" transform={`rotate(-20 ${x} ${y})`} />}
+      <circle
+        cx={x}
+        cy={y}
+        r={r}
+        fill={p.station ? '#6b7280' : p.trait ? TRAIT_FILL[p.trait] : '#555c70'}
+        stroke={p.legendary ? '#f5c542' : '#0b1020'}
+        strokeWidth={p.legendary ? 2.5 : 1.5}
+      />
       <text x={x} y={y + 4.5} className="mini-ri" style={{ fontSize: r > 15 ? 14 : 12 }}>
         <tspan className="mini-r">{p.resources}</tspan>
-        <tspan className="mini-i" dx={3}>{p.influence}</tspan>
+        <tspan className="mini-i" dx={3}>
+          {p.influence}
+        </tspan>
       </text>
       {p.tech && <circle cx={x + r * 0.75} cy={y - r * 0.75} r={4.5} fill={TECH_COLOR_HEX[p.tech]} stroke="#0b1020" strokeWidth={1} />}
       {p.legendary && (
@@ -63,12 +83,7 @@ function PlanetDot({ p, x, y, r, showName, nameWidth }: { p: Planet; x: number; 
         </text>
       )}
       {showName && (
-        <text
-          x={x}
-          y={y + r + 8}
-          className="mini-name"
-          {...(p.name.length * 4.4 > nameWidth ? { textLength: nameWidth, lengthAdjust: 'spacingAndGlyphs' } : {})}
-        >
+        <text x={x} y={y + r + 8} className="mini-name" {...(p.name.length * 4.4 > nameWidth ? { textLength: nameWidth, lengthAdjust: 'spacingAndGlyphs' } : {})}>
           {p.name}
         </text>
       )}
@@ -76,8 +91,133 @@ function PlanetDot({ p, x, y, r, showName, nameWidth }: { p: Planet; x: number; 
   );
 }
 
-export function SliceMini({ cells, onTile, label }: { cells: MiniCell[]; onTile?: (id: number) => void; label: string }) {
+/** Dibujo de fondo de cada anomaly, para reconocerla sin leer: rocas, nube, agujero negro, estrella o grieta. */
+function AnomalyArt({ a, x, y, planets, wormhole }: { a: Anomaly; x: number; y: number; planets: boolean; wormhole: boolean }) {
+  switch (a) {
+    case 'asteroid-field':
+      return (
+        <g className="art asteroids">
+          {[
+            [-24, -16, 4],
+            [-10, -28, 3],
+            [14, -24, 5],
+            [28, -6, 3],
+            [22, 18, 4],
+            [6, 28, 3],
+            [-16, 22, 5],
+            [-30, 4, 3],
+            [-4, 8, 2.5],
+            [10, -6, 2],
+          ].map(([dx, dy, r], i) => (
+            <circle key={i} cx={x + dx} cy={y + dy} r={r} />
+          ))}
+        </g>
+      );
+    case 'nebula':
+      return (
+        <g className="art nebula">
+          <ellipse cx={x - 10} cy={y - 8} rx={26} ry={16} />
+          <ellipse cx={x + 12} cy={y + 6} rx={24} ry={14} />
+          <ellipse cx={x - 4} cy={y + 18} rx={18} ry={10} />
+        </g>
+      );
+    case 'gravity-rift': {
+      const [cx, cy, r] = planets ? [x + 26, y - 16, 9] : wormhole ? [x - 16, y - 2, 12] : [x, y - 2, 15];
+      return (
+        <g className="art rift">
+          <circle cx={cx} cy={cy} r={r + 4} className="rift-glow" />
+          <circle cx={cx} cy={cy} r={r} className="rift-hole" />
+        </g>
+      );
+    }
+    case 'supernova':
+      return (
+        <g className="art supernova">
+          <circle cx={x} cy={y - 2} r={30} className="nova-1" />
+          <circle cx={x} cy={y - 2} r={20} className="nova-2" />
+          <circle cx={x} cy={y - 2} r={10} className="nova-3" />
+        </g>
+      );
+    case 'entropic-scar':
+      return (
+        <g className="art scar">
+          <polyline points={`${x - 30},${y - 20} ${x - 12},${y - 8} ${x - 18},${y + 4} ${x + 2},${y + 10} ${x - 2},${y + 26}`} />
+          <polyline points={`${x + 28},${y - 22} ${x + 12},${y - 10} ${x + 20},${y + 2} ${x + 6},${y + 12}`} />
+        </g>
+      );
+  }
+}
+
+/** Un sistema: fondo según sus anomalies, planetas, wormhole y número. Se usa en las slices y en el mapa. */
+export function SystemHex({
+  tile,
+  x,
+  y,
+  extraClass = '',
+  onClick,
+}: {
+  tile: SystemTile;
+  x: number;
+  y: number;
+  extraClass?: string;
+  onClick?: () => void;
+}) {
   const { t } = useI18n();
+  const spots = planetSpots(tile.planets.length);
+  const anomalies = [tile.anomaly, tile.anomaly2].filter((a): a is Anomaly => !!a);
+  const hasPlanets = tile.planets.length > 0;
+  return (
+    <g
+      className={`sys-hex${anomalies.length ? ' anomaly' : ''}${!hasPlanets && !anomalies.length ? ' empty' : ''}${onClick ? ' clickable' : ''}${extraClass}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={`${tile.id}`}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') onClick();
+            }
+          : undefined
+      }
+    >
+      <polygon points={corners(x, y)} />
+      {anomalies.map((a) => (
+        <AnomalyArt key={a} a={a} x={x} y={y} planets={hasPlanets} wormhole={!!tile.wormhole} />
+      ))}
+      <text x={x} y={y - S * 0.62} className="mini-num">
+        {tile.id}
+      </text>
+      {tile.planets.map((p, j) => (
+        <PlanetDot key={p.name} p={p} x={x + spots[j][0]} y={y + spots[j][1]} r={spots[j][2]} showName={tile.planets.length < 3} nameWidth={tile.planets.length > 1 ? 27 : 60} />
+      ))}
+      {tile.wormhole && (
+        <g>
+          <circle cx={x + (hasPlanets ? 26 : anomalies.length ? 16 : 0)} cy={y + (hasPlanets ? 22 : -4)} r={hasPlanets ? 9 : 13} className="mini-wormhole" />
+          <text x={x + (hasPlanets ? 26 : anomalies.length ? 16 : 0)} y={y + (hasPlanets ? 26 : 2)} className="mini-wormhole-text" style={{ fontSize: hasPlanets ? 11 : 15 }}>
+            {WORMHOLE_SYMBOL[tile.wormhole]}
+          </text>
+        </g>
+      )}
+      {anomalies.length > 0 && (
+        <text x={x} y={y + S * 0.74} className="mini-anomaly">
+          {anomalies.map((a) => ANOMALY_SHORT[a]).join(' + ')}
+        </text>
+      )}
+      {!hasPlanets && !anomalies.length && !tile.wormhole && (
+        <text x={x} y={y + 4} className="mini-name">
+          {t.map.emptySystem}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** Centro en el SVG de un hexágono en coordenadas axiales (mismo tamaño que el mapa). */
+export const hexCenter = center;
+export const hexCorners = corners;
+
+export function SliceMini({ cells, onTile, label }: { cells: MiniCell[]; onTile?: (id: number) => void; label: string }) {
   const pts = cells.map((c) => center(c.hex));
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
@@ -103,50 +243,15 @@ export function SliceMini({ cells, onTile, label }: { cells: MiniCell[]; onTile?
         }
         const tile = c.tile;
         if (!tile) return null;
-        const spots = planetSpots(tile.planets.length);
-        const click = onTile ? () => onTile(tile.id) : undefined;
         return (
-          <g
+          <SystemHex
             key={i}
-            className={`mini-hex system${tile.anomaly ? ' anomaly' : ''}${!tile.planets.length ? ' empty' : ''}${c.picked ? ' picked' : ''}${c.dim ? ' dim' : ''}${click ? ' clickable' : ''}`}
-            onClick={click}
-            role={click ? 'button' : undefined}
-            tabIndex={click ? 0 : undefined}
-            aria-label={click ? String(tile.id) : undefined}
-            onKeyDown={
-              click
-                ? (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') click();
-                  }
-                : undefined
-            }
-          >
-            <polygon points={corners(x, y)} />
-            <text x={x} y={y - S * 0.62} className="mini-num">
-              {tile.id}
-            </text>
-            {tile.planets.map((p, j) => (
-              <PlanetDot key={p.name} p={p} x={x + spots[j][0]} y={y + spots[j][1]} r={spots[j][2]} showName={tile.planets.length < 3} nameWidth={tile.planets.length > 1 ? 27 : 60} />
-            ))}
-            {tile.wormhole && (
-              <g>
-                <circle cx={x + (tile.planets.length ? 26 : 0)} cy={y + (tile.planets.length ? 22 : -4)} r={tile.planets.length ? 9 : 13} className="mini-wormhole" />
-                <text x={x + (tile.planets.length ? 26 : 0)} y={y + (tile.planets.length ? 26 : 2)} className="mini-wormhole-text" style={{ fontSize: tile.planets.length ? 11 : 15 }}>
-                  {WORMHOLE_SYMBOL[tile.wormhole]}
-                </text>
-              </g>
-            )}
-            {tile.anomaly && (
-              <text x={x} y={y + S * 0.72} className="mini-anomaly">
-                {ANOMALY_SHORT[tile.anomaly]}
-              </text>
-            )}
-            {!tile.planets.length && !tile.anomaly && !tile.wormhole && (
-              <text x={x} y={y + 4} className="mini-name">
-                {t.map.emptySystem}
-              </text>
-            )}
-          </g>
+            tile={tile}
+            x={x}
+            y={y}
+            extraClass={`${c.picked ? ' picked' : ''}${c.dim ? ' dim' : ''}`}
+            onClick={onTile ? () => onTile(tile.id) : undefined}
+          />
         );
       })}
     </svg>
@@ -156,9 +261,21 @@ export function SliceMini({ cells, onTile, label }: { cells: MiniCell[]; onTile?
 const TECH_LETTER: Record<TechColor, string> = { biotic: 'B', propulsion: 'P', cybernetic: 'C', warfare: 'W' };
 
 /** Lo importante de una slice, de un vistazo: especialidades, legendary, wormholes y anomalies. */
-export function SliceFeatures({ techs, wormholes, legendary, anomalies }: { techs: TechColor[]; wormholes: ('alpha' | 'beta')[]; legendary: number; anomalies: Anomaly[] }) {
+export function SliceFeatures({
+  techs,
+  wormholes,
+  legendary,
+  anomalies,
+  stations = 0,
+}: {
+  techs: TechColor[];
+  wormholes: ('alpha' | 'beta')[];
+  legendary: number;
+  anomalies: Anomaly[];
+  stations?: number;
+}) {
   const { t } = useI18n();
-  if (!techs.length && !wormholes.length && !legendary && !anomalies.length) return <span className="slice-features muted small">—</span>;
+  if (!techs.length && !wormholes.length && !legendary && !anomalies.length && !stations) return <span className="slice-features muted small">—</span>;
   return (
     <span className="slice-features">
       {techs.map((c, i) => (
@@ -176,8 +293,13 @@ export function SliceFeatures({ techs, wormholes, legendary, anomalies }: { tech
           {WORMHOLE_SYMBOL[w]}
         </span>
       ))}
+      {Array.from({ length: stations }, (_, i) => (
+        <span key={`s${i}`} className="feat station" title={t.map.stationHint}>
+          +1 {t.map.commodity}
+        </span>
+      ))}
       {anomalies.map((a, i) => (
-        <span key={`a${i}`} className="feat anomaly" title={ANOMALY_LABEL[a]}>
+        <span key={`a${i}`} className={`feat anomaly ${a}`} title={ANOMALY_LABEL[a]}>
           {ANOMALY_SHORT[a]}
         </span>
       ))}
@@ -194,6 +316,30 @@ export function OptimalBadges({ r, i, flex }: { r: number; i: number; flex: numb
       <span className="opt i">{i}</span>
       <span className="opt flex">{flex}</span>
       <span className="muted">({r + i + flex})</span>
+    </span>
+  );
+}
+
+/** Las habilidades de los planetas legendary de una slice. */
+export function LegendaryNotes({ names }: { names: string[] }) {
+  const { t } = useI18n();
+  if (!names.length) return null;
+  return (
+    <span className="legendary-notes">
+      {names.map((name) => {
+        const a = t.map.legendaryAbility[name];
+        return (
+          <span key={name}>
+            <strong>★ {name}</strong>
+            {a ? (
+              <>
+                {' · '}
+                <em>{a.card}</em>: {a.text}
+              </>
+            ) : null}
+          </span>
+        );
+      })}
     </span>
   );
 }

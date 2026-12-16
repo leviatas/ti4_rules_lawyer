@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useConfirm } from '../components/ConfirmDialog';
 import { ANOMALY_LABEL, MapBoard, TileInfo, WORMHOLE_SYMBOL } from '../components/MapBoard';
-import { OptimalBadges, SliceFeatures, SliceMini, type MiniCell } from '../components/SliceMini';
+import { LegendaryNotes, OptimalBadges, SliceFeatures, SliceMini, type MiniCell } from '../components/SliceMini';
 import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import {
   DRAFT_PLAYERS,
@@ -192,6 +192,7 @@ function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; 
         ))}
         <NumField label={t.map.weightWormhole} value={settings.wormhole} onChange={(v) => set({ wormhole: v ?? 0 })} />
         <NumField label={t.map.weightTech} value={settings.tech} onChange={(v) => set({ tech: v ?? 0 })} />
+        <NumField label={t.map.weightStation} value={settings.station} onChange={(v) => set({ station: v ?? 0 })} />
       </div>
     </div>
   );
@@ -531,7 +532,19 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
       )}
 
       <section className="card">
-        <MapBoard cells={cells} draft={draft} factionsById={factionsById} selected={selected} onSelect={setSelected} />
+        <MapBoard
+          cells={cells}
+          draft={draft}
+          factionsById={factionsById}
+          selected={editing && !started ? null : selected}
+          onSelect={(key) => {
+            // Editando: tocar un sistema del mapa (el centro de Nucleus) lo intercambia como en las slices.
+            const cell = key ? cells.get(key) : undefined;
+            if (editing && !started && cell?.kind === 'system') tapTile(cell.tile.id);
+            else setSelected(key);
+          }}
+          tileClass={editing && !started ? (id) => `${swapFrom === id ? ' picked' : ''}${swapFrom !== null && swapFrom !== id && !sameColor(swapFrom, id) ? ' dim' : ''}` : undefined}
+        />
         {selectedCell?.kind === 'system' ? <TileInfo tile={selectedCell.tile} /> : <p className="muted small center-text">{t.map.tapTile}</p>}
         {str && (
           <div className="map-string">
@@ -623,7 +636,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                       <OptimalBadges r={s.optR} i={s.optI} flex={s.flex} />
                     </td>
                     <td>
-                      <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
+                      <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} stations={s.stations} />
                     </td>
                   </tr>
                 );
@@ -653,7 +666,8 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                   </span>
                 </span>
                 <SliceMini label={`${t.map.slice} ${SLICE_LETTERS[i]}`} cells={sliceCells(ids)} onTile={editing && !started ? tapTile : undefined} />
-                <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
+                <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} stations={s.stations} />
+                <LegendaryNotes names={s.legendaryNames} />
                 {problems.length > 0 && <span className="slice-problems">{problems.map((p) => t.map.problem[p]).join(' · ')}</span>}
               </>
             );
@@ -709,7 +723,8 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                     </span>
                   </span>
                   <SliceMini label={t.map.seat(n)} cells={seatCells(ids)} onTile={editing && !started ? tapTile : undefined} />
-                  <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} />
+                  <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} stations={s.stations} />
+                  <LegendaryNotes names={s.legendaryNames} />
                 </>
               );
               if (editing && !started) {
