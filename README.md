@@ -21,7 +21,8 @@ La idea es armar un reglamento "vivo" con las interacciones de cada raza. Vos le
   - **Acción**: elegís qué vas a hacer (atacar/invadir a alguien, mover, jugar una carta de estrategia, votar una agenda) y te arma la secuencia de pasos con lo tuyo, lo del rival, lo de terceros y los pagarés que pueden aparecer.
   - **Reglas**: el reglamento completo con los efectos de la mesa marcados en cada paso.
   - **Facciones**: todo lo de cada facción de la mesa, con links a los pasos donde aplica.
-- La selección de facciones queda en la URL (`?f=sardakk,jolnar`) para compartir la mesa.
+- **Partida compartida**: "Compartir partida" la sube al server con un código de 5 letras y da un link (`?p=CÓDIGO`). Cada jugador que lo abre ve y toca la misma partida en vivo (Server-Sent Events); su facción queda en su celular. Las partidas se guardan en el volumen `rooms` de Docker y se borran solas tras 30 días sin cambios.
+- Sin partida compartida, la selección de facciones queda en la URL (`?f=sardakk,jolnar`) para compartir la mesa.
 - **Idioma**: castellano, inglés o italiano, desde el selector de arriba (se guarda en el dispositivo; la primera vez toma el idioma del navegador). Los términos del juego quedan en inglés en todos, como en los componentes.
 
 Los textos son resúmenes propios, no el texto oficial: ante la duda manda el Living Rules Reference y la hoja de facción. Para revisar ventanas de disparo se usó como referencia el bot [AsyncTI4](https://github.com/AsyncTI4/TI4_map_generator_bot).

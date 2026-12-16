@@ -19,6 +19,11 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 
+# Partidas compartidas: un volumen (ver docker-compose.yml). El dueño se copia
+# al volumen la primera vez, así el usuario node puede escribir.
+RUN mkdir -p /data && chown node:node /data
+ENV DATA_DIR=/data
+
 USER node
 EXPOSE 4000
 

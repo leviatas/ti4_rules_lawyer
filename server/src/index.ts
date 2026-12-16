@@ -2,6 +2,7 @@ import express from 'express';
 import { readFileSync } from 'node:fs';
 import { validateData } from './checkData.js';
 import { LANGS, contentFor, parseLang } from './i18n/index.js';
+import { roomsRouter } from './rooms.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -37,6 +38,9 @@ app.get('/api/technologies', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.json(contentFor(parseLang(req.query.lang)).technologies);
 });
+
+// Partidas compartidas entre dispositivos (ver rooms.ts).
+app.use('/api/rooms', roomsRouter());
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'No encontrado' });

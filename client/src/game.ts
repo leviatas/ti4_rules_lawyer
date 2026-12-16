@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_EXPANSIONS } from './content';
+import { RoomSync, createRoom, fetchRoom, type RoomStatus } from './room';
 import type { Expansion } from './types';
 
-// Estado de la partida en este dispositivo (localStorage). No hay servidor ni
-// login: el turnero está pensado para una pantalla compartida en la mesa
-// (tablet, tele o un celular en el medio). Las reglas del turnero (orden de
-// elección, iniciativa, turnos, votación) están en turns.ts.
+// Estado de la partida (localStorage). Sin login: sirve para una pantalla en el
+// medio de la mesa o, compartiendo la partida con un código, para que cada
+// jugador la vea y la toque desde su celular (ver room.ts). Las reglas del
+// turnero (orden de elección, iniciativa, turnos, votación) están en turns.ts.
 
 export type Phase = 'strategy' | 'action' | 'status' | 'agenda';
 
@@ -77,7 +78,10 @@ export interface Options {
 }
 
 export interface GameState {
+  /** Mi facción: es de cada dispositivo, no se comparte. */
   me: string | null;
+  /** Facciones de la mesa (ids). */
+  factions: string[];
   speaker: string | null;
   round: number;
   phase: Phase;
@@ -125,6 +129,7 @@ export const NEW_CLOCK: Clock = { since: null, game: 0, players: {}, turn: 0 };
 
 export const NEW_GAME: GameState = {
   me: null,
+  factions: [],
   speaker: null,
   round: 1,
   phase: 'strategy',
@@ -145,32 +150,67 @@ export const NEW_GAME: GameState = {
   options: { decisionSeconds: 0, idleMinutes: 0 },
   finished: false,
   expansions: DEFAULT_EXPANSIONS,
-  version: 2,
+  version: 3,
   techMode: 'all',
   techs: {},
 };
 
-function load(): GameState {
+const ROOM_KEY = 'ti4rl.room';
+/** Antes de la versión 3 la mesa se guardaba aparte. */
+const LEGACY_FACTIONS_KEY = 'ti4rl.factions';
+
+/** Completa un estado guardado (o recibido de otro dispositivo) con los valores por defecto. */
+function withDefaults(saved: Partial<GameState>): GameState {
+  // Antes de la versión 2 PoK iba siempre y no figuraba en `expansions`.
+  const expansions =
+    (saved.version ?? 1) < 2 && saved.expansions && !saved.expansions.includes('pok') ? ['pok' as const, ...saved.expansions] : saved.expansions;
+  return {
+    ...NEW_GAME,
+    ...saved,
+    ...(expansions ? { expansions } : {}),
+    agenda: { ...NEW_AGENDA, ...saved.agenda },
+    clock: { ...NEW_CLOCK, ...saved.clock },
+    options: { ...NEW_GAME.options, ...saved.options },
+    version: NEW_GAME.version,
+  };
+}
+
+function legacyFactions(): string[] {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return NEW_GAME;
-    const saved = JSON.parse(raw) as Partial<GameState>;
-    // Antes de la versión 2 PoK iba siempre y no figuraba en `expansions`.
-    if ((saved.version ?? 1) < 2 && saved.expansions && !saved.expansions.includes('pok')) {
-      saved.expansions = ['pok', ...saved.expansions];
-    }
-    // Las partidas guardadas antes del turnero no tienen todos los campos.
-    return {
-      ...NEW_GAME,
-      ...saved,
-      agenda: { ...NEW_AGENDA, ...saved.agenda },
-      clock: { ...NEW_CLOCK, ...saved.clock },
-      options: { ...NEW_GAME.options, ...saved.options },
-      version: NEW_GAME.version,
-    };
+    return JSON.parse(localStorage.getItem(LEGACY_FACTIONS_KEY) ?? '[]') as string[];
   } catch {
-    return NEW_GAME;
+    return [];
   }
+}
+
+function load(): GameState {
+  let saved: Partial<GameState> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<GameState>;
+  } catch {
+    // Guardado roto: partida nueva.
+  }
+  // Un link con ?f=a,b arma esa mesa (sólo fuera de una partida compartida).
+  const fromUrl = new URLSearchParams(window.location.search).get('f');
+  const factions = fromUrl !== null && !localStorage.getItem(ROOM_KEY) ? fromUrl.split(',').filter(Boolean) : (saved.factions ?? legacyFactions());
+  return withDefaults({ ...saved, factions });
+}
+
+/** Lo que se comparte con los demás dispositivos: todo menos lo que es de cada uno. */
+export type SharedState = Omit<GameState, 'me'>;
+
+function toShared(g: GameState): SharedState {
+  const { me: _me, ...shared } = g;
+  void _me;
+  return shared;
+}
+
+/** Aplica un cambio: antes, el tiempo corrido se le carga a quien jugaba. */
+function applyPatch(prev: GameState, patch: Patch, now: number): GameState {
+  const g = settle(prev, now);
+  const next = { ...g, ...(typeof patch === 'function' ? patch(g) : patch) };
+  if (actorOf(next) !== actorOf(g)) next.clock = { ...next.clock, turn: 0 };
+  return next;
 }
 
 /** Orden en que se eligen strategy cards: desde el speaker, en sentido horario; con 3-4 jugadores, dos vueltas. */
@@ -215,47 +255,121 @@ function settle(g: GameState, now: number): GameState {
 export type Patch = Partial<GameState> | ((g: GameState) => Partial<GameState>);
 export type Update = (patch: Patch, opts?: { undoable?: boolean }) => void;
 
+export interface Room {
+  code: string;
+  status: RoomStatus;
+}
+
+export interface RoomControls {
+  room: Room | null;
+  /** Comparte la partida de este dispositivo y devuelve el código. */
+  create: () => Promise<string>;
+  /** Se une a una partida: reemplaza la de este dispositivo. false si no existe. */
+  join: (code: string) => Promise<boolean>;
+  /** Deja de compartir: se queda con una copia de la partida. */
+  leave: () => void;
+}
+
 export function useGame() {
   const [game, setGame] = useState<GameState>(load);
+  // Lo que se ve, al día aunque React todavía no haya re-renderizado: varios
+  // cambios seguidos se aplican uno sobre otro.
+  const current = useRef(game);
   // Para "Deshacer": estados anteriores de esta sesión (no se guardan).
   const history = useRef<GameState[]>([]);
   const [undoCount, setUndoCount] = useState(0);
+  const sync = useRef<RoomSync<SharedState, Patch> | null>(null);
+  const [room, setRoom] = useState<Room | null>(null);
+
+  const show = useCallback((g: GameState) => {
+    current.current = g;
+    setGame(g);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(game));
   }, [game]);
 
-  const update = useCallback<Update>((patch, opts = {}) => {
-    setGame((prev) => {
-      // Antes de cambiar nada, el tiempo corrido se le carga a quien jugaba.
-      const g = settle(prev, Date.now());
-      const next = { ...g, ...(typeof patch === 'function' ? patch(g) : patch) };
-      if (actorOf(next) !== actorOf(g)) next.clock = { ...next.clock, turn: 0 };
-      if (opts.undoable) history.current = [...history.current.slice(-29), prev];
-      return next;
-    });
-    if (opts.undoable) setUndoCount((n) => n + 1);
+  const clearUndo = useCallback(() => {
+    history.current = [];
+    setUndoCount((n) => n + 1);
   }, []);
+
+  const connect = useCallback(
+    (code: string, rev: number, state: SharedState) => {
+      sync.current?.close();
+      localStorage.setItem(ROOM_KEY, code);
+      setRoom({ code, status: 'connecting' });
+      sync.current = new RoomSync<SharedState, Patch>(code, { rev, state }, {
+        rebuild: (base, pending) => {
+          const now = Date.now();
+          show(pending.reduce<GameState>((g, p) => applyPatch(g, p, now), withDefaults({ ...base, me: current.current.me })));
+        },
+        current: () => toShared(current.current),
+        // Lo que otro cambió no se deshace desde acá.
+        onRemote: clearUndo,
+        onStatus: (status) => setRoom((r) => (r && r.code === code ? { ...r, status } : r)),
+      });
+    },
+    [show, clearUndo],
+  );
+
+  // Al abrir la app, si estaba en una partida compartida, se reconecta (con lo
+  // último que tenía guardado hasta que llegue el estado del server).
+  useEffect(() => {
+    const code = localStorage.getItem(ROOM_KEY);
+    if (code) connect(code, -1, toShared(current.current));
+    return () => sync.current?.close();
+  }, [connect]);
+
+  const update = useCallback<Update>(
+    (patch, opts = {}) => {
+      const prev = current.current;
+      if (opts.undoable) {
+        history.current = [...history.current.slice(-29), prev];
+        setUndoCount((n) => n + 1);
+      }
+      show(applyPatch(prev, patch, Date.now()));
+      sync.current?.push(patch);
+    },
+    [show],
+  );
 
   const undo = useCallback(() => {
     const prev = history.current.pop();
     setUndoCount((n) => n + 1);
     if (!prev) return;
     // El reloj no vuelve atrás: sólo se deshace la jugada.
-    setGame((cur) => {
-      const g = settle(cur, Date.now());
-      return { ...prev, clock: { ...g.clock, turn: 0 }, options: g.options };
-    });
-  }, []);
+    update((g) => ({ ...prev, clock: { ...g.clock, turn: 0 }, options: g.options }));
+  }, [update]);
 
-  /** Al cambiar de fase o de partida, lo anterior ya no se deshace. */
-  const clearUndo = useCallback(() => {
-    history.current = [];
-    setUndoCount((n) => n + 1);
-  }, []);
+  const controls: RoomControls = {
+    room,
+    create: async () => {
+      const shared = toShared(current.current);
+      const code = await createRoom(shared);
+      connect(code, 0, shared);
+      return code;
+    },
+    join: async (code) => {
+      const snapshot = await fetchRoom<SharedState>(code);
+      if (!snapshot) return false;
+      clearUndo();
+      // Mi facción se conserva si está en esa mesa (si no, App la limpia).
+      show(withDefaults({ ...snapshot.state, me: current.current.me }));
+      connect(code, snapshot.rev, snapshot.state);
+      return true;
+    },
+    leave: () => {
+      sync.current?.close();
+      sync.current = null;
+      localStorage.removeItem(ROOM_KEY);
+      setRoom(null);
+    },
+  };
 
   void undoCount; // fuerza el re-render cuando cambia el historial
-  return { game, update, undo, canUndo: history.current.length > 0, clearUndo } as const;
+  return { game, update, undo, canUndo: history.current.length > 0, clearUndo, ...controls } as const;
 }
 
 /** Tiempos en vivo (ms), sumando lo que corrió desde el último cambio. */

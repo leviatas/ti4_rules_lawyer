@@ -162,3 +162,4 @@ dist/
 # Datos del servidor (IP, usuario, llaves): nunca al repo
 *.key
 *.pem
+/server/data/

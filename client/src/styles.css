@@ -1748,3 +1748,90 @@ details.card > summary .muted {
   height: 7px;
   border-radius: 2px;
 }
+
+/* ───── Partida compartida ───── */
+.share .share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.share .share-actions .btn {
+  flex: 1 1 140px;
+}
+
+.share.invite {
+  border-color: var(--gold);
+}
+
+.room-code {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+}
+
+.share-code {
+  margin: 0;
+}
+
+.share-url {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.share-error {
+  margin: 0.4rem 0 0;
+  color: #ff8a80;
+  font-size: 0.9rem;
+}
+
+.share-join {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.share-join input {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.room-status .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f5a623;
+}
+
+.room-status.live .dot {
+  background: #43a047;
+}
+
+.room-status.gone {
+  color: #ff8a80;
+}
+
+.room-status.gone .dot {
+  background: var(--danger);
+}
+
+.picker-done {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}

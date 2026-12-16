@@ -79,23 +79,25 @@ export function flashTo(elementId: string): void {
   });
 }
 
-const STORAGE_KEY = 'ti4rl.factions';
-
-/** La selección vive en la URL (?f=a,b) para poder compartir la mesa; localStorage es el respaldo. */
-export function readSelection(): string[] {
-  const fromUrl = new URLSearchParams(window.location.search).get('f');
-  if (fromUrl !== null) return fromUrl.split(',').filter(Boolean);
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as string[];
-  } catch {
-    return [];
-  }
+/**
+ * La URL lleva la partida compartida (?p=CÓDIGO) o, si no hay, la mesa (?f=a,b):
+ * copiarla alcanza para compartir una u otra.
+ */
+export function writeUrl(factions: string[], room: string | null): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('p');
+  url.searchParams.delete('f');
+  if (room) url.searchParams.set('p', room);
+  else if (factions.length) url.searchParams.set('f', factions.join(','));
+  window.history.replaceState(null, '', url);
 }
 
-export function writeSelection(ids: string[]): void {
-  const url = new URL(window.location.href);
-  if (ids.length) url.searchParams.set('f', ids.join(','));
-  else url.searchParams.delete('f');
-  window.history.replaceState(null, '', url);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+/** Código de partida de un link de invitación (?p=…). */
+export function readInvite(): string | null {
+  return new URLSearchParams(window.location.search).get('p')?.trim().toUpperCase() || null;
+}
+
+/** Link para unirse a una partida compartida. */
+export function inviteUrl(code: string): string {
+  return `${window.location.origin}/?p=${encodeURIComponent(code)}`;
 }
