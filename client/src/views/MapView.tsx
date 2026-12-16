@@ -5,12 +5,17 @@ import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import { TECH_COLOR_HEX } from '../content';
 import {
   DRAFT_PLAYERS,
-  DRAFT_ROUNDS,
   SLICE_LETTERS,
+  SLICE_SPOTS,
   buildMap,
   currentPlayer,
   currentRound,
+  draftMode,
+  draftRounds,
+  generateNucleus,
   generateSlices,
+  seatNucleus,
+  seatValue,
   isRed,
   mapString,
   maxSlices,
@@ -23,6 +28,8 @@ import {
   valueSpread,
   withSettings,
   type DraftKind,
+  type DraftMode,
+  type SliceSpot,
   type DraftSettings,
   type DraftState,
 } from '../draft';
@@ -49,6 +56,7 @@ interface Props {
 }
 
 const SETTINGS_KEY = 'ti4rl.draftSettings';
+const MODE_KEY = 'ti4rl.draftMode';
 const DRAFTER_KEY = 'ti4rl.drafter';
 export const EVERYONE = '*';
 
@@ -147,7 +155,12 @@ function NumField({ label, value, onChange, empty }: { label: ReactNode; value: 
   );
 }
 
-const ANOMALIES: Anomaly[] = ['asteroid-field', 'gravity-rift', 'nebula', 'supernova'];
+const ANOMALIES: Anomaly[] = ['asteroid-field', 'gravity-rift', 'nebula', 'supernova', 'entropic-scar'];
+
+/** Las slices (y, en Nucleus, el centro) con los sistemas de las expansiones activas. */
+function generate(mode: DraftMode, tiles: SystemTile[], count: number, settings: DraftSettings): { slices: number[][]; nucleus?: number[] } {
+  return mode === 'nucleus' ? generateNucleus(tiles, count, settings) : generateSlices(tiles, count, settings);
+}
 
 /** Los parámetros de balance: rango de valor, diferencia máxima y pesos. */
 function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; onChange: (s: DraftSettings) => void; tiles: SystemTile[] }) {
@@ -187,8 +200,10 @@ function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; 
 function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' | 'factions'>) {
   const { t } = useI18n();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: DRAFT_PLAYERS }, () => ''));
-  const most = maxSlices(tiles);
-  const [sliceCount, setSliceCount] = useState(Math.min(most, DRAFT_PLAYERS + 1));
+  const [mode, setMode] = useState<DraftMode>(() => (localStorage.getItem(MODE_KEY) === 'nucleus' ? 'nucleus' : 'milty'));
+  const most = maxSlices(tiles, mode);
+  const [wantedSlices, setSliceCount] = useState(DRAFT_PLAYERS + 1);
+  const sliceCount = Math.max(Math.min(DRAFT_PLAYERS, most), Math.min(wantedSlices, most));
   const [factionCount, setFactionCount] = useState(Math.min(factions.length, DRAFT_PLAYERS + 3));
   const [settings, setSettings] = useState(loadSettings);
   const enough = most >= DRAFT_PLAYERS && factions.length >= DRAFT_PLAYERS;
@@ -200,12 +215,12 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
 
   const start = () => {
     const finalNames = uniqueNames(names.map((n, i) => n.trim() || t.map.playerName(i + 1)));
-    const { slices } = generateSlices(tiles, Math.min(sliceCount, most), settings);
+    const { slices, nucleus } = generate(mode, tiles, sliceCount, settings);
     const pool = sample(
       factions.map((f) => f.id),
       Math.min(factionCount, factions.length),
     );
-    update({ draft: newDraft(finalNames, slices, pool, settings) });
+    update({ draft: newDraft(finalNames, slices, pool, settings, Math.random, nucleus) });
   };
 
   const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
@@ -214,7 +229,24 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
     <div className="view map">
       <section className="card">
         <h2>{t.map.title}</h2>
-        <p className="muted">{t.map.intro}</p>
+        <div className="chips" role="radiogroup" aria-label={t.map.mode}>
+          {(['milty', 'nucleus'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              className={`chip${mode === m ? ' active' : ''}`}
+              onClick={() => {
+                setMode(m);
+                localStorage.setItem(MODE_KEY, m);
+              }}
+            >
+              {t.map.modeName[m]}
+            </button>
+          ))}
+        </div>
+        <p className="muted">{mode === 'nucleus' ? t.map.introNucleus : t.map.intro}</p>
 
         <h3 className="field-label">{t.map.players}</h3>
         <div className="draft-names">
@@ -279,6 +311,8 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
   const [notifyAsked, setNotifyAsked] = useState(false);
 
   const settings = useMemo(() => withSettings(draft.settings), [draft.settings]);
+  const mode = draftMode(draft);
+  const nucleus = mode === 'nucleus' ? (draft.nucleus ?? []) : null;
   // Los sistemas del draft, aunque después se apague su expansión.
   const byId = useMemo(() => new Map(allTiles.map((tile) => [tile.id, tile])), [allTiles]);
   const factionsById = useMemo(() => new Map(allFactions.map((f) => [f.id, f])), [allFactions]);
@@ -299,7 +333,11 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
 
   const values = stats.map((s) => s.value);
   const spread = valueSpread(stats);
-  const balanced = spread <= settings.maxSpread && stats.every((s) => sliceProblems(s, settings).length === 0);
+  const seats = Array.from({ length: DRAFT_PLAYERS }, (_, i) => i + 1);
+  const seatValues = nucleus ? seats.map((n) => seatValue(nucleus, n, byId, settings)) : [];
+  const seatSpread = seatValues.length ? Math.max(...seatValues) - Math.min(...seatValues) : 0;
+  const balanced = spread <= settings.maxSpread && stats.every((s) => sliceProblems(s, settings, mode).length === 0);
+  const seatsBalanced = seatSpread <= settings.maxSpread;
 
   const choose = (kind: DraftKind, value: number | string) =>
     update((g) => {
@@ -317,13 +355,13 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
   const regenerate = (s: DraftSettings) => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
     const count = draft.slices.length;
-    const { slices } = generateSlices(tiles, count, s);
-    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, settings: s, slices } } : {}));
+    const { slices, nucleus: center } = generate(mode, tiles, count, s);
+    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, settings: s, slices, ...(center ? { nucleus: center } : {}) } } : {}));
     setSwapFrom(null);
   };
 
   // Edición a mano: se toca un sistema y después otro del mismo color para intercambiarlos.
-  const used = new Set(draft.slices.flat());
+  const used = new Set([...draft.slices.flat(), ...(nucleus ?? [])]);
   const unused = tiles.filter((tile) => !used.has(tile.id));
   const sameColor = (a: number, b: number) => {
     const x = byId.get(a);
@@ -334,7 +372,11 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
     if (swapFrom === null || swapFrom === id) return setSwapFrom(swapFrom === id ? null : id);
     if (!sameColor(swapFrom, id)) return setSwapFrom(id);
     const from = swapFrom;
-    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, slices: swapTiles(g.draft.slices, from, id) } } : {}));
+    update((g) =>
+      g.draft && !g.draft.picks.length
+        ? { draft: { ...g.draft, slices: swapTiles(g.draft.slices, from, id), ...(g.draft.nucleus ? { nucleus: swapTiles([g.draft.nucleus], from, id)[0] } : {}) } }
+        : {},
+    );
     setSwapFrom(null);
   };
   const tileClass = (tile: SystemTile) =>
@@ -365,8 +407,9 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
     void Notification.requestPermission();
   };
 
-  const tileLabel = (tile: SystemTile) => (
+  const tileLabel = (tile: SystemTile, spot?: string) => (
     <>
+      {spot && <span className="tile-spot">{spot}</span>}
       <span className="tile-num">{tile.id}</span>
       {tile.planets.length ? tile.planets.map((p) => `${p.legendary ? '★ ' : ''}${p.name} ${p.resources}/${p.influence}`).join(', ') : t.map.emptySystem}
       {tile.anomaly ? ` (${ANOMALY_LABEL[tile.anomaly]})` : ''}
@@ -375,6 +418,10 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
   );
 
   const personal = !!me && me !== EVERYONE;
+  const spotName = (i: number) => {
+    const spot: SliceSpot | undefined = SLICE_SPOTS[i];
+    return spot ? t.map.spot[spot] : undefined;
+  };
 
   return (
     <div className="view map">
@@ -410,9 +457,9 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
       <section className={`card draft-status${personal && myTurn ? ' my-turn' : ''}`}>
         {current ? (
           <>
-            <span className="muted">{t.map.round(currentRound(draft), DRAFT_ROUNDS)}</span>
+            <span className="muted">{t.map.round(currentRound(draft), draftRounds(draft))}</span>
             <h2>{personal && myTurn ? t.map.yourTurn : t.map.turn(current.name)}</h2>
-            <p className="muted small">{myTurn ? t.map.turnHint : me ? t.map.waiting : t.map.whoFirst}</p>
+            <p className="muted small">{myTurn ? (nucleus ? t.map.turnHintNucleus : t.map.turnHint) : me ? t.map.waiting : t.map.whoFirst}</p>
           </>
         ) : (
           <>
@@ -496,6 +543,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                   <span style={f ? ({ '--faction': f.color } as CSSProperties) : undefined} className={f ? 'faction-tag' : ''}>
                     {f?.shortName ?? '—'}
                   </span>
+                  {nucleus && <span>{p.seat ? t.map.seat(p.seat) : '—'}</span>}
                   <span>{p.position !== null ? t.map.position(p.position) : '—'}</span>
                 </span>
               </li>
@@ -530,12 +578,13 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
             )}
           </details>
         )}
+        <p className="muted small">{nucleus ? t.map.spotHintNucleus : t.map.spotHint}</p>
         {editing && !started && <p className="muted small">{t.map.editHint}</p>}
         <div className="slice-list">
           {draft.slices.map((ids, i) => {
             const s = stats[i];
             const taken = owner('slice', i);
-            const problems = sliceProblems(s, settings);
+            const problems = sliceProblems(s, settings, mode);
             const head = (
               <>
                 <span className="slice-head">
@@ -563,12 +612,12 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                 <div key={i} className="slice-card editing">
                   {head}
                   <span className="slice-tiles">
-                    {ids.flatMap((id) => {
+                    {ids.flatMap((id, j) => {
                       const tile = byId.get(id);
                       return tile
                         ? [
                             <button key={id} type="button" className={tileClass(tile)} onClick={() => tapTile(id)}>
-                              {tileLabel(tile)}
+                              {tileLabel(tile, spotName(j))}
                             </button>,
                           ]
                         : [];
@@ -581,12 +630,12 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
               <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => choose('slice', i)}>
                 {head}
                 <span className="slice-tiles">
-                  {ids.flatMap((id) => {
+                  {ids.flatMap((id, j) => {
                     const tile = byId.get(id);
                     return tile
                       ? [
                           <span key={id} className={isRed(tile) ? 'red' : ''}>
-                            {tileLabel(tile)}
+                            {tileLabel(tile, spotName(j))}
                           </span>,
                         ]
                       : [];
@@ -610,6 +659,61 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
           </>
         )}
       </section>
+
+      {nucleus && (
+        <section className="card">
+          <h3 className="field-label first">{t.map.pickSeat}</h3>
+          <p className={`small ${seatsBalanced ? 'muted' : 'share-error'}`}>
+            {t.map.balance(Math.min(...seatValues), Math.max(...seatValues), seatSpread, settings.maxSpread)}
+          </p>
+          <p className="muted small">{t.map.seatHint}</p>
+          <div className="slice-list">
+            {seats.map((n, i) => {
+              const taken = owner('seat', n);
+              const spots = seatNucleus(n);
+              const parts = (['mecatol', 'left', 'right'] as const).flatMap((k) => {
+                const tile = byId.get(nucleus[spots[k]]);
+                return tile ? [{ k, tile }] : [];
+              });
+              const head = (
+                <span className="slice-head">
+                  <strong>{t.map.seat(n)}</strong>
+                  <span className="slice-value">
+                    {t.map.value} {seatValues[i]}
+                  </span>
+                  {taken && <span className="muted small">{taken.name}</span>}
+                </span>
+              );
+              if (editing && !started) {
+                return (
+                  <div key={n} className="slice-card editing">
+                    {head}
+                    <span className="slice-tiles">
+                      {parts.map(({ k, tile }) => (
+                        <button key={k} type="button" className={tileClass(tile)} onClick={() => tapTile(tile.id)}>
+                          {tileLabel(tile, t.map.seatSpot[k])}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                );
+              }
+              return (
+                <button key={n} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('seat', n)} onClick={() => choose('seat', n)}>
+                  {head}
+                  <span className="slice-tiles">
+                    {parts.map(({ k, tile }) => (
+                      <span key={k} className={isRed(tile) ? 'red' : ''}>
+                        {tileLabel(tile, t.map.seatSpot[k])}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <h3 className="field-label first">{t.map.pickFaction}</h3>
@@ -649,7 +753,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
             );
           })}
         </div>
-        <p className="muted small">{t.map.positionHint}</p>
+        <p className="muted small">{nucleus ? t.map.positionHintNucleus : t.map.positionHint}</p>
       </section>
     </div>
   );

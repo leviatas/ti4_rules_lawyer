@@ -84,4 +84,23 @@ export const tiles: SystemTile[] = [
   { id: 78, expansion: 'pok', planets: [] },
   { id: 79, expansion: 'pok', planets: [], wormhole: 'alpha', anomaly: 'asteroid-field' },
   { id: 80, expansion: 'pok', planets: [], anomaly: 'supernova' },
+
+  // ───────────────────────── Thunder's Edge ─────────────────────────
+  // Incompleto y A VERIFICAR contra las losetas: cargado sin tenerlas a mano,
+  // con los sistemas de los que se pudo confirmar número y contenido. Faltan,
+  // entre otros, los de Tempesta y Tinnes (no se sabe en qué loseta están), los
+  // de The Fracture, las hyperlanes y la Watchtower. Si un planeta tiene dos
+  // traits, quedó el primero.
+  { id: 97, expansion: 'te', planets: [p('Faunus', 1, 3, 'IGL')] },
+  { id: 99, expansion: 'te', planets: [p('Emelpar', 0, 2, 'CL')] },
+  { id: 101, expansion: 'te', planets: [p('Olergodt', 2, 1, 'C')] },
+  { id: 102, expansion: 'te', planets: [p('Andeara', 1, 1, 'IB')], wormhole: 'alpha' },
+  { id: 103, expansion: 'te', planets: [p('Vira-Pics III', 2, 3, 'C')] },
+  { id: 104, expansion: 'te', planets: [p('Lesab', 2, 1, 'I')] },
+  { id: 105, expansion: 'te', planets: [p('New Terra', 1, 1, 'IG')] },
+  { id: 106, expansion: 'te', planets: [p('Cresius', 0, 1, 'H'), p('Lazul Rex', 2, 2, '')] },
+  { id: 113, expansion: 'te', planets: [], wormhole: 'beta', anomaly: 'gravity-rift' },
+  { id: 114, expansion: 'te', planets: [], anomaly: 'entropic-scar' },
+  { id: 115, expansion: 'te', planets: [p('Industrex', 2, 0, 'IRL')] },
+  { id: 116, expansion: 'te', planets: [p('Lemox', 0, 3, 'I')], anomaly: 'entropic-scar' },
 ];

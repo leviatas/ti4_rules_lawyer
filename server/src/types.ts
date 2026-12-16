@@ -119,7 +119,7 @@ export interface Planet {
   legendary?: boolean;
 }
 
-export type Anomaly = 'asteroid-field' | 'gravity-rift' | 'nebula' | 'supernova';
+export type Anomaly = 'asteroid-field' | 'gravity-rift' | 'nebula' | 'supernova' | 'entropic-scar';
 
 /** Sistema que se puede repartir en un draft (no incluye home systems, Mecatol Rex ni hyperlanes). */
 export interface SystemTile {

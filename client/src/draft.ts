@@ -1,16 +1,31 @@
 import type { Anomaly, SystemTile, TechColor } from './types';
 
-// Milty draft para 6 jugadores: se arman slices de 5 sistemas (3 azules y 2
-// rojos) y cada jugador elige, en orden serpiente, una slice, una facción y su
-// lugar en el orden de speaker. El mapa sale de lo elegido: el home system de
-// cada uno con su slice alrededor. Todo son funciones puras: el estado del
-// draft vive en GameState (y se comparte si la partida está compartida), y
-// cada dispositivo calcula el mismo mapa.
+// Draft del mapa para 6 jugadores, en dos formatos:
+// - Milty: slices de 5 sistemas (3 azules y 2 rojos) y cada jugador elige, en
+//   orden serpiente, una slice, una facción y su lugar en el orden de speaker
+//   (que es también dónde se sienta en el mapa).
+// - Nucleus: el centro (los 6 sistemas pegados a Mecatol y los 6 equidistantes)
+//   viene armado y balanceado; las slices son de 3 sistemas (2 azules y 1 rojo:
+//   los dos vecinos del home y el de adelante) y se elige por separado el
+//   asiento en el mapa, que trae su parte del centro.
+// El mapa sale de lo elegido. Todo son funciones puras: el estado del draft
+// vive en GameState (y se comparte si la partida está compartida), y cada
+// dispositivo calcula el mismo mapa.
 
 export const DRAFT_PLAYERS = 6;
-export const DRAFT_ROUNDS = 3;
 
-export type DraftKind = 'slice' | 'faction' | 'position';
+export type DraftMode = 'milty' | 'nucleus';
+
+export type DraftKind = 'slice' | 'faction' | 'position' | 'seat';
+
+/** Sistemas del centro en Nucleus: uno pegado a Mecatol y un equidistante por asiento. */
+export const NUCLEUS_SIZE = DRAFT_PLAYERS * 2;
+
+/** Azules y rojos de cada slice según el formato. */
+export const SLICE_SHAPE: Record<DraftMode, { blue: number; red: number }> = {
+  milty: { blue: 3, red: 2 },
+  nucleus: { blue: 2, red: 1 },
+};
 
 export interface DraftPlayer {
   name: string;
@@ -19,6 +34,8 @@ export interface DraftPlayer {
   faction: string | null;
   /** Orden de speaker: 1 = speaker; los lugares siguen en sentido horario. */
   position: number | null;
+  /** Nucleus: asiento en el mapa (1 = abajo, después en sentido horario). En Milty el asiento es el orden de speaker. */
+  seat?: number | null;
 }
 
 export interface DraftState {
@@ -34,7 +51,19 @@ export interface DraftState {
   applied: boolean;
   /** Con qué parámetros se armaron las slices (los drafts viejos no lo tienen). */
   settings?: DraftSettings;
+  /** Formato (los drafts viejos son Milty). */
+  mode?: DraftMode;
+  /** Nucleus: los sistemas del centro, en orden: los pegados a Mecatol del asiento 1 al 6 y después los equidistantes. */
+  nucleus?: number[];
 }
+
+export const draftMode = (d: DraftState): DraftMode => d.mode ?? 'milty';
+
+/** Rondas del draft: una por cada cosa que elige cada jugador. */
+export const draftRounds = (d: DraftState): number => (draftMode(d) === 'nucleus' ? 4 : 3);
+
+/** Asiento en el mapa de un jugador (en Milty, su lugar en el orden de speaker). */
+export const mapSeat = (d: DraftState, p: DraftPlayer): number | null => (draftMode(d) === 'nucleus' ? (p.seat ?? null) : p.position);
 
 /**
  * Parámetros de balance. El valor de una slice es su óptimo (resources +
@@ -59,7 +88,7 @@ export const DEFAULT_SETTINGS: DraftSettings = {
   minValue: null,
   maxValue: null,
   legendary: {},
-  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0 },
+  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 0 },
   wormhole: 0,
   tech: 0,
 };
@@ -96,13 +125,36 @@ export function homeHex(position: number): Hex {
   return mul(DIRS[seatDir(position)], 3);
 }
 
-/** Los 5 lugares de la slice de un home system: sus dos vecinos del anillo 3, el de adelante, el del anillo 1 y el equidistante. */
+/**
+ * Los 5 lugares de la slice de un home system, en el orden de `SLICE_SPOTS`:
+ * sus dos vecinos del anillo 3 (derecha e izquierda, mirando desde el home
+ * hacia Mecatol), el de adelante (anillo 2), el pegado a Mecatol (anillo 1) y
+ * el equidistante (anillo 2, a la izquierda, entre este home y el siguiente).
+ * En Nucleus la slice son los 3 primeros y los otros dos son del centro.
+ */
 export function sliceHexes(position: number): Hex[] {
   const h = seatDir(position);
   const d = DIRS[h];
   const next = DIRS[(h + 1) % 6];
   const prev = DIRS[(h + 5) % 6];
   return [add(mul(d, 2), prev), add(mul(d, 2), next), mul(d, 2), d, add(d, next)];
+}
+
+export type SliceSpot = 'right' | 'left' | 'front' | 'mecatol' | 'equidistant';
+export const SLICE_SPOTS: SliceSpot[] = ['right', 'left', 'front', 'mecatol', 'equidistant'];
+
+/** Los lugares del centro en Nucleus, en el orden de `DraftState.nucleus`. */
+export function nucleusHexes(): Hex[] {
+  const out: Hex[] = [];
+  for (let seat = 1; seat <= DRAFT_PLAYERS; seat++) out.push(sliceHexes(seat)[3]);
+  for (let seat = 1; seat <= DRAFT_PLAYERS; seat++) out.push(sliceHexes(seat)[4]);
+  return out;
+}
+
+/** Los sistemas del centro que tocan a un asiento: el pegado a Mecatol, el equidistante de la izquierda y el de la derecha (índices en `nucleus`). */
+export function seatNucleus(seat: number): { mecatol: number; left: number; right: number } {
+  const i = seat - 1;
+  return { mecatol: i, left: DRAFT_PLAYERS + i, right: DRAFT_PLAYERS + ((i + DRAFT_PLAYERS - 1) % DRAFT_PLAYERS) };
 }
 
 /** Todos los lugares del mapa de 3 anillos, en el orden del map string: anillo por anillo, desde el norte en sentido horario. */
@@ -177,16 +229,16 @@ export function sliceStats(ids: number[], byId: Map<number, SystemTile>, setting
   return s;
 }
 
-/** Lo que no cumple una slice: más de un legendary o wormhole, valor fuera del rango, forma distinta de 3 azules y 2 rojos. */
+/** Lo que no cumple una slice: más de un legendary o wormhole, valor fuera del rango, forma distinta a la del formato. */
 export type SliceProblem = 'legendary' | 'wormhole' | 'low' | 'high' | 'shape';
 
-export function sliceProblems(s: SliceStats, settings: DraftSettings): SliceProblem[] {
+export function sliceProblems(s: SliceStats, settings: DraftSettings, mode: DraftMode = 'milty'): SliceProblem[] {
   const out: SliceProblem[] = [];
   if (s.legendary > 1) out.push('legendary');
   if (s.wormholes.length > 1) out.push('wormhole');
   if (settings.minValue !== null && s.value < settings.minValue) out.push('low');
   if (settings.maxValue !== null && s.value > settings.maxValue) out.push('high');
-  if (s.blue !== 3 || s.red !== 2) out.push('shape');
+  if (s.blue !== SLICE_SHAPE[mode].blue || s.red !== SLICE_SHAPE[mode].red) out.push('shape');
   return out;
 }
 
@@ -208,10 +260,20 @@ function shuffle<T>(list: T[], rng: () => number): T[] {
   return a;
 }
 
-/** Cuántas slices se pueden armar con estos sistemas (3 azules y 2 rojos cada una). */
-export function maxSlices(tiles: SystemTile[]): number {
+/** Cuántas slices se pueden armar con estos sistemas (en Nucleus, después de separar el centro: 6 azules y 6 rojos). */
+export function maxSlices(tiles: SystemTile[], mode: DraftMode = 'milty'): number {
   const red = tiles.filter(isRed).length;
-  return Math.min(Math.floor((tiles.length - red) / 3), Math.floor(red / 2));
+  const blue = tiles.length - red;
+  const shape = SLICE_SHAPE[mode];
+  const used = mode === 'nucleus' ? NUCLEUS_SIZE / 2 : 0;
+  return Math.max(0, Math.min(Math.floor((blue - used) / shape.blue), Math.floor((red - used) / shape.red)));
+}
+
+/** Valor de un asiento de Nucleus: el sistema pegado a Mecatol entero y la mitad de cada equidistante (se comparten con el vecino). */
+export function seatValue(nucleus: number[], seat: number, byId: Map<number, SystemTile>, settings: DraftSettings): number {
+  const n = seatNucleus(seat);
+  const v = (i: number) => sliceStats([nucleus[i]], byId, settings).value;
+  return v(n.mecatol) + (v(n.left) + v(n.right)) / 2;
 }
 
 /** Qué tan lejos está un reparto de cumplir los parámetros: 0 = cumple todo. Las faltas graves pesan mucho más que la diferencia de valor. */
@@ -289,6 +351,103 @@ export function generateSlices(
   return { slices: build(best.b, best.r).map((ids) => shuffle(ids, rng)), ok: best.c === 0 };
 }
 
+export interface GeneratedNucleus extends Generated {
+  nucleus: number[];
+}
+
+/**
+ * Nucleus: arma el centro (6 azules y 6 rojos) y las slices de 2 azules y 1
+ * rojo. Busca que las slices queden parejas entre sí, que los asientos (lo que
+ * cada uno toca del centro) también, y que en el centro no queden anomalies ni
+ * wormholes iguales pegados. Misma búsqueda que `generateSlices`.
+ */
+export function generateNucleus(
+  tiles: SystemTile[],
+  count: number,
+  settings: DraftSettings = DEFAULT_SETTINGS,
+  rng: () => number = Math.random,
+): GeneratedNucleus {
+  const byId = new Map(tiles.map((t) => [t.id, t]));
+  const value = new Map(tiles.map((t) => [t.id, sliceStats([t.id], byId, settings)]));
+  const blueAll = tiles.filter((t) => !isRed(t)).map((t) => t.id);
+  const redAll = tiles.filter(isRed).map((t) => t.id);
+  const half = NUCLEUS_SIZE / 2;
+  const nb = count * 2;
+  const nr = count;
+  if (blueAll.length < nb + half || redAll.length < nr + half) return { slices: [], nucleus: [], ok: false };
+
+  const hexes = nucleusHexes();
+  const adjacent: [number, number][] = [];
+  hexes.forEach((h, i) => {
+    const near = new Set(neighbors(h));
+    hexes.forEach((o, j) => {
+      if (j > i && near.has(hexKey(o))) adjacent.push([i, j]);
+    });
+  });
+
+  // `b` y `r`: primero los de las slices, después los del centro, después los que sobran. `order`: en qué lugar del centro va cada uno.
+  const build = (b: number[], r: number[]) => Array.from({ length: count }, (_, i) => [b[i * 2], b[i * 2 + 1], r[i]]);
+  const center = (b: number[], r: number[], order: number[]) => {
+    const pool = [...b.slice(nb, nb + half), ...r.slice(nr, nr + half)];
+    return order.map((k) => pool[k]);
+  };
+  const measure = (b: number[], r: number[], order: number[]) => {
+    const slices = build(b, r).map((ids) => sliceStats(ids, byId, settings));
+    const nucleus = center(b, r, order);
+    const seats = Array.from({ length: DRAFT_PLAYERS }, (_, i) => {
+      const n = seatNucleus(i + 1);
+      const v = (k: number) => value.get(nucleus[k])!;
+      return { value: v(n.mecatol).value + (v(n.left).value + v(n.right).value) / 2, legendary: v(n.mecatol).legendary + v(n.left).legendary + v(n.right).legendary };
+    });
+    let c = cost(slices, settings);
+    for (const s of seats) c += Math.max(0, s.legendary - 1) * 1000;
+    const seatValues = seats.map((s) => s.value);
+    const seatSpread = Math.max(...seatValues) - Math.min(...seatValues);
+    c += Math.max(0, seatSpread - settings.maxSpread) * 100;
+    for (const [i, j] of adjacent) c += clash(byId.get(nucleus[i])!, byId.get(nucleus[j])!) * 100;
+    return { c, e: evenness(slices) + seatSpread };
+  };
+
+  let best: { b: number[]; r: number[]; order: number[]; c: number; e: number } | null = null;
+  for (let restart = 0; restart < 60; restart++) {
+    const b = shuffle(blueAll, rng);
+    const r = shuffle(redAll, rng);
+    const order = shuffle(
+      Array.from({ length: NUCLEUS_SIZE }, (_, i) => i),
+      rng,
+    );
+    let cur = measure(b, r, order);
+    for (let step = 0; step < 3000 && cur.c > 0; step++) {
+      // Un cambio al azar: dos azules, dos rojos (al menos uno en uso) o dos lugares del centro.
+      const roll = rng();
+      let list: number[];
+      let i: number;
+      let j: number;
+      if (roll < 0.25) {
+        list = order;
+        i = Math.floor(rng() * NUCLEUS_SIZE);
+        j = Math.floor(rng() * NUCLEUS_SIZE);
+      } else {
+        const useBlue = roll < 0.7;
+        list = useBlue ? b : r;
+        const used = (useBlue ? nb : nr) + half;
+        i = Math.floor(rng() * used);
+        j = Math.floor(rng() * list.length);
+        if (useBlue && i < nb && j < nb && Math.floor(i / 2) === Math.floor(j / 2)) continue;
+      }
+      if (i === j) continue;
+      [list[i], list[j]] = [list[j], list[i]];
+      const next = measure(b, r, order);
+      if (next.c < cur.c || (next.c === cur.c && next.e <= cur.e)) cur = next;
+      else [list[i], list[j]] = [list[j], list[i]];
+    }
+    if (!best || cur.c < best.c || (cur.c === best.c && cur.e < best.e)) best = { b: [...b], r: [...r], order: [...order], ...cur };
+    if (best.c === 0) break;
+  }
+  if (!best) return { slices: [], nucleus: [], ok: false };
+  return { slices: build(best.b, best.r).map((ids) => shuffle(ids, rng)), nucleus: center(best.b, best.r, best.order), ok: best.c === 0 };
+}
+
 /** Intercambia dos sistemas: entre slices, dentro de una, o uno de una slice con uno que no se usa. */
 export function swapTiles(slices: number[][], a: number, b: number): number[][] {
   return slices.map((ids) => ids.map((id) => (id === a ? b : id === b ? a : id)));
@@ -300,10 +459,14 @@ export function newDraft(
   factionPool: string[],
   settings: DraftSettings,
   rng: () => number = Math.random,
+  nucleus?: number[],
 ): DraftState {
+  const mode: DraftMode = nucleus ? 'nucleus' : 'milty';
   return {
     settings,
-    players: shuffle(names, rng).map((name) => ({ name, slice: null, faction: null, position: null })),
+    mode,
+    ...(nucleus ? { nucleus } : {}),
+    players: shuffle(names, rng).map((name) => ({ name, slice: null, faction: null, position: null, ...(nucleus ? { seat: null } : {}) })),
     slices,
     factions: factionPool,
     picks: [],
@@ -311,17 +474,17 @@ export function newDraft(
   };
 }
 
-/** A quién le toca: orden serpiente (1→6, 6→1, 1→6). null si ya terminó. */
+/** A quién le toca: orden serpiente (1→6, 6→1, 1→6…). null si ya terminó. */
 export function currentPlayer(d: DraftState): number | null {
   const n = d.players.length;
   const i = d.picks.length;
-  if (i >= n * DRAFT_ROUNDS) return null;
+  if (i >= n * draftRounds(d)) return null;
   const round = Math.floor(i / n);
   return round % 2 === 0 ? i % n : n - 1 - (i % n);
 }
 
 export function currentRound(d: DraftState): number {
-  return Math.min(DRAFT_ROUNDS, Math.floor(d.picks.length / d.players.length) + 1);
+  return Math.min(draftRounds(d), Math.floor(d.picks.length / d.players.length) + 1);
 }
 
 /** Lo que eligió el jugador al que le toca. */
@@ -329,7 +492,8 @@ export function pick(d: DraftState, kind: DraftKind, value: number | string): Dr
   const who = currentPlayer(d);
   if (who === null) return null;
   const player = d.players[who];
-  if (player[kind] !== null) return null;
+  if (kind === 'seat' && draftMode(d) !== 'nucleus') return null;
+  if ((player[kind] ?? null) !== null) return null;
   if (d.players.some((p) => p[kind] === value)) return null;
   const players = d.players.map((p, i) => (i === who ? { ...p, [kind]: value } : p));
   return { ...d, players, picks: [...d.picks, { player: who, kind }] };
@@ -347,7 +511,9 @@ export function undoPick(d: DraftState): DraftState {
 export type MapCell =
   | { kind: 'mecatol' }
   | { kind: 'home'; player: number }
-  | { kind: 'system'; tile: SystemTile; player: number }
+  /** `player` null: sistema del centro en Nucleus. */
+  | { kind: 'system'; tile: SystemTile; player: number | null }
+  /** Asiento libre: en Milty, el lugar en el orden de speaker; en Nucleus, el asiento. */
   | { kind: 'open'; position: number };
 
 function neighbors(h: Hex): string[] {
@@ -368,16 +534,26 @@ function permutations<T>(list: T[]): T[][] {
 }
 
 /**
- * Arma el mapa con lo que ya se eligió: para cada jugador con lugar y slice,
- * su home system y los 5 sistemas, acomodados para que no queden anomalies ni
- * wormholes iguales pegados. Es determinístico: todos los dispositivos ven el mismo mapa.
+ * Arma el mapa con lo que ya se eligió: en Nucleus, el centro tal como se
+ * armó; para cada jugador con asiento y slice, su home system y los sistemas
+ * de la slice, acomodados para que no queden anomalies ni wormholes iguales
+ * pegados (si no hay choques, cada uno va en el lugar que marca la slice). Es
+ * determinístico: todos los dispositivos ven el mismo mapa.
  */
 export function buildMap(d: DraftState, byId: Map<number, SystemTile>): Map<string, MapCell> {
   const cells = new Map<string, MapCell>();
   cells.set(hexKey([0, 0]), { kind: 'mecatol' });
   const placed = new Map<string, SystemTile>();
+  if (draftMode(d) === 'nucleus') {
+    nucleusHexes().forEach((h, i) => {
+      const tile = byId.get(d.nucleus?.[i] ?? -1);
+      if (!tile) return;
+      cells.set(hexKey(h), { kind: 'system', tile, player: null });
+      placed.set(hexKey(h), tile);
+    });
+  }
   for (let position = 1; position <= DRAFT_PLAYERS; position++) {
-    const player = d.players.findIndex((p) => p.position === position);
+    const player = d.players.findIndex((p) => mapSeat(d, p) === position);
     const owner = player >= 0 ? d.players[player] : null;
     if (!owner || owner.slice === null) {
       cells.set(hexKey(homeHex(position)), player >= 0 ? { kind: 'home', player } : { kind: 'open', position });
