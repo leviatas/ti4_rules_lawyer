@@ -1,6 +1,7 @@
 import { factions } from './data/factions.js';
 import { rules } from './data/rules.js';
 import { technologies } from './data/technologies.js';
+import { tiles } from './data/tiles.js';
 import { LANGS, validateTranslations } from './i18n/index.js';
 
 const VALID_ROLES = new Set(['actor', 'defender', 'others']);
@@ -62,6 +63,19 @@ export function validateData(): string[] {
       if (!refs.includes(ref)) errors.push(`${tech.id} tiene stepRoles o notas para ${ref}, que no está en appliesTo`);
     }
   }
+  const tileIds = new Set<number>();
+  for (const tile of tiles) {
+    if (tileIds.has(tile.id)) errors.push(`Sistema duplicado: ${tile.id}`);
+    tileIds.add(tile.id);
+    for (const planet of tile.planets) {
+      if (planet.resources < 0 || planet.influence < 0) errors.push(`${tile.id}: ${planet.name} tiene valores negativos`);
+    }
+  }
+  // El draft arma slices de 3 sistemas azules y 2 rojos: con el juego base tiene que alcanzar para 6.
+  const base = tiles.filter((t) => t.expansion === 'base');
+  const red = base.filter((t) => t.anomaly || !t.planets.length).length;
+  if (red < 12 || base.length - red < 18) errors.push(`El juego base no alcanza para 6 slices (${base.length - red} azules, ${red} rojos)`);
+
   errors.push(...validateTranslations());
   return errors;
 }
@@ -73,5 +87,7 @@ if (process.argv[1]?.match(/checkData\.(ts|js)$/)) {
     console.error(errors.join('\n'));
     process.exit(1);
   }
-  console.log(`OK: ${rules.length} capítulos, ${factions.length} facciones, ${technologies.length} technologies, idiomas: ${LANGS.join(', ')}.`);
+  console.log(
+    `OK: ${rules.length} capítulos, ${factions.length} facciones, ${technologies.length} technologies, ${tiles.length} sistemas, idiomas: ${LANGS.join(', ')}.`,
+  );
 }

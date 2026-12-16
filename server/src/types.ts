@@ -103,3 +103,30 @@ export interface Faction {
   commodities: number;
   abilities: FactionAbility[];
 }
+
+// ───── Mapa y draft ─────
+
+export type PlanetTrait = 'cultural' | 'hazardous' | 'industrial';
+
+export interface Planet {
+  /** Nombre del componente, en inglés en todos los idiomas. */
+  name: string;
+  resources: number;
+  influence: number;
+  trait?: PlanetTrait;
+  /** Especialidad tecnológica. */
+  tech?: TechColor;
+  legendary?: boolean;
+}
+
+export type Anomaly = 'asteroid-field' | 'gravity-rift' | 'nebula' | 'supernova';
+
+/** Sistema que se puede repartir en un draft (no incluye home systems, Mecatol Rex ni hyperlanes). */
+export interface SystemTile {
+  /** Número impreso en la loseta. */
+  id: number;
+  expansion: Expansion;
+  planets: Planet[];
+  wormhole?: 'alpha' | 'beta';
+  anomaly?: Anomaly;
+}
