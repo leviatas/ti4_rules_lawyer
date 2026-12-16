@@ -1,4 +1,4 @@
-import type { SystemTile, TechColor } from './types';
+import type { Anomaly, SystemTile, TechColor } from './types';
 
 // Milty draft para 6 jugadores: se arman slices de 5 sistemas (3 azules y 2
 // rojos) y cada jugador elige, en orden serpiente, una slice, una facción y su
@@ -32,6 +32,40 @@ export interface DraftState {
   picks: { player: number; kind: DraftKind }[];
   /** Ya se cargó el resultado en la partida. */
   applied: boolean;
+  /** Con qué parámetros se armaron las slices (los drafts viejos no lo tienen). */
+  settings?: DraftSettings;
+}
+
+/**
+ * Parámetros de balance. El valor de una slice es su óptimo (resources +
+ * influence) más los pesos: cada planeta legendary, anomaly, wormhole y
+ * especialidad tecnológica suma (o resta) lo que se le ponga.
+ */
+export interface DraftSettings {
+  /** Diferencia máxima de valor entre la slice más fuerte y la más débil. */
+  maxSpread: number;
+  /** Valor mínimo y máximo de cada slice (null = sin límite). */
+  minValue: number | null;
+  maxValue: number | null;
+  /** Peso de cada planeta legendary, por nombre. */
+  legendary: Record<string, number>;
+  anomaly: Record<Anomaly, number>;
+  wormhole: number;
+  tech: number;
+}
+
+export const DEFAULT_SETTINGS: DraftSettings = {
+  maxSpread: 2,
+  minValue: null,
+  maxValue: null,
+  legendary: {},
+  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0 },
+  wormhole: 0,
+  tech: 0,
+};
+
+export function withSettings(s?: Partial<DraftSettings> | null): DraftSettings {
+  return { ...DEFAULT_SETTINGS, ...s, anomaly: { ...DEFAULT_SETTINGS.anomaly, ...s?.anomaly }, legendary: { ...s?.legendary } };
 }
 
 // ───── Geometría ─────
@@ -101,14 +135,25 @@ export interface SliceStats {
   techs: TechColor[];
   wormholes: ('alpha' | 'beta')[];
   legendary: number;
+  blue: number;
+  red: number;
+  /** Óptimo total más los pesos de los parámetros. */
+  value: number;
 }
 
-export function sliceStats(ids: number[], byId: Map<number, SystemTile>): SliceStats {
-  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, techs: [], wormholes: [], legendary: 0 };
+export function sliceStats(ids: number[], byId: Map<number, SystemTile>, settings: DraftSettings = DEFAULT_SETTINGS): SliceStats {
+  const s: SliceStats = { resources: 0, influence: 0, optResources: 0, optInfluence: 0, techs: [], wormholes: [], legendary: 0, blue: 0, red: 0, value: 0 };
+  let extra = 0;
   for (const id of ids) {
     const tile = byId.get(id);
     if (!tile) continue;
-    if (tile.wormhole) s.wormholes.push(tile.wormhole);
+    if (isRed(tile)) s.red++;
+    else s.blue++;
+    if (tile.wormhole) {
+      s.wormholes.push(tile.wormhole);
+      extra += settings.wormhole;
+    }
+    if (tile.anomaly) extra += settings.anomaly[tile.anomaly] ?? 0;
     for (const p of tile.planets) {
       s.resources += p.resources;
       s.influence += p.influence;
@@ -118,11 +163,38 @@ export function sliceStats(ids: number[], byId: Map<number, SystemTile>): SliceS
         s.optResources += p.resources / 2;
         s.optInfluence += p.influence / 2;
       }
-      if (p.tech) s.techs.push(p.tech);
-      if (p.legendary) s.legendary++;
+      if (p.tech) {
+        s.techs.push(p.tech);
+        extra += settings.tech;
+      }
+      if (p.legendary) {
+        s.legendary++;
+        extra += settings.legendary[p.name] ?? 0;
+      }
     }
   }
+  s.value = s.optResources + s.optInfluence + extra;
   return s;
+}
+
+/** Lo que no cumple una slice: más de un legendary o wormhole, valor fuera del rango, forma distinta de 3 azules y 2 rojos. */
+export type SliceProblem = 'legendary' | 'wormhole' | 'low' | 'high' | 'shape';
+
+export function sliceProblems(s: SliceStats, settings: DraftSettings): SliceProblem[] {
+  const out: SliceProblem[] = [];
+  if (s.legendary > 1) out.push('legendary');
+  if (s.wormholes.length > 1) out.push('wormhole');
+  if (settings.minValue !== null && s.value < settings.minValue) out.push('low');
+  if (settings.maxValue !== null && s.value > settings.maxValue) out.push('high');
+  if (s.blue !== 3 || s.red !== 2) out.push('shape');
+  return out;
+}
+
+/** Diferencia de valor entre la slice más fuerte y la más débil. */
+export function valueSpread(stats: SliceStats[]): number {
+  if (!stats.length) return 0;
+  const values = stats.map((s) => s.value);
+  return Math.max(...values) - Math.min(...values);
 }
 
 // ───── Armado del draft ─────
@@ -142,38 +214,95 @@ export function maxSlices(tiles: SystemTile[]): number {
   return Math.min(Math.floor((tiles.length - red) / 3), Math.floor(red / 2));
 }
 
-/**
- * Reparte sistemas en slices parejas: como mucho un legendary y un wormhole por
- * slice, y la menor diferencia posible de valor óptimo entre slices. Prueba
- * muchos repartos al azar y se queda con el mejor.
- */
-export function generateSlices(tiles: SystemTile[], count: number, rng: () => number = Math.random): number[][] {
-  const blue = tiles.filter((t) => !isRed(t));
-  const red = tiles.filter(isRed);
-  const byId = new Map(tiles.map((t) => [t.id, t]));
-  let best: number[][] = [];
-  let bestScore = Infinity;
-  for (let attempt = 0; attempt < 4000; attempt++) {
-    const b = shuffle(blue, rng);
-    const r = shuffle(red, rng);
-    const slices = Array.from({ length: count }, (_, i) => [...b.slice(i * 3, i * 3 + 3), ...r.slice(i * 2, i * 2 + 2)].map((t) => t.id));
-    const stats = slices.map((ids) => sliceStats(ids, byId));
-    if (stats.some((s) => s.legendary > 1 || s.wormholes.length > 1)) continue;
-    const totals = stats.map((s) => s.optResources + s.optInfluence);
-    const res = stats.map((s) => s.optResources);
-    const score = (Math.max(...totals) - Math.min(...totals)) * 2 + (Math.max(...res) - Math.min(...res));
-    if (score < bestScore) {
-      best = slices;
-      bestScore = score;
-      if (score <= 3) break;
-    }
+/** Qué tan lejos está un reparto de cumplir los parámetros: 0 = cumple todo. Las faltas graves pesan mucho más que la diferencia de valor. */
+function cost(stats: SliceStats[], settings: DraftSettings): number {
+  let c = 0;
+  for (const s of stats) {
+    c += Math.max(0, s.legendary - 1) * 1000 + Math.max(0, s.wormholes.length - 1) * 1000;
+    if (settings.minValue !== null) c += Math.max(0, settings.minValue - s.value) * 100;
+    if (settings.maxValue !== null) c += Math.max(0, s.value - settings.maxValue) * 100;
   }
-  // El orden dentro de la slice decide dónde va cada sistema en el mapa (si no hay choques).
-  return best.map((ids) => shuffle(ids, rng));
+  return c + Math.max(0, valueSpread(stats) - settings.maxSpread) * 100;
 }
 
-export function newDraft(names: string[], slices: number[][], factionPool: string[], rng: () => number = Math.random): DraftState {
+/** Desempate entre repartos que cumplen: lo más parejo posible, también en resources. */
+function evenness(stats: SliceStats[]): number {
+  const res = stats.map((s) => s.optResources);
+  return valueSpread(stats) + (Math.max(...res) - Math.min(...res)) / 4;
+}
+
+export interface Generated {
+  slices: number[][];
+  /** Si se encontró un reparto que cumple todos los parámetros. */
+  ok: boolean;
+}
+
+/**
+ * Reparte sistemas en slices de 3 azules y 2 rojos que cumplan los parámetros:
+ * como mucho un legendary y un wormhole por slice, el valor dentro del rango y
+ * la diferencia entre la más fuerte y la más débil dentro del máximo. Arranca
+ * de repartos al azar y los va mejorando cambiando sistemas de a pares (entre
+ * slices o con los que sobran); se queda con el primero que cumple, así cada
+ * tirada sale distinta.
+ */
+export function generateSlices(
+  tiles: SystemTile[],
+  count: number,
+  settings: DraftSettings = DEFAULT_SETTINGS,
+  rng: () => number = Math.random,
+): Generated {
+  const byId = new Map(tiles.map((t) => [t.id, t]));
+  const blueAll = tiles.filter((t) => !isRed(t)).map((t) => t.id);
+  const redAll = tiles.filter(isRed).map((t) => t.id);
+  const nb = count * 3;
+  const nr = count * 2;
+  const build = (b: number[], r: number[]) => Array.from({ length: count }, (_, i) => [...b.slice(i * 3, i * 3 + 3), ...r.slice(i * 2, i * 2 + 2)]);
+  const measure = (b: number[], r: number[]) => {
+    const stats = build(b, r).map((ids) => sliceStats(ids, byId, settings));
+    return { c: cost(stats, settings), e: evenness(stats) };
+  };
+
+  let best: { b: number[]; r: number[]; c: number; e: number } | null = null;
+  for (let restart = 0; restart < 80; restart++) {
+    const b = shuffle(blueAll, rng);
+    const r = shuffle(redAll, rng);
+    let cur = measure(b, r);
+    for (let step = 0; step < 2500 && cur.c > 0; step++) {
+      // Un cambio al azar: dos azules o dos rojos, al menos uno en una slice.
+      const useBlue = rng() < 0.6;
+      const list = useBlue ? b : r;
+      const used = useBlue ? nb : nr;
+      if (list.length < 2) continue;
+      const i = Math.floor(rng() * used);
+      const j = Math.floor(rng() * list.length);
+      if (i === j || (i < used && j < used && Math.floor(i / (useBlue ? 3 : 2)) === Math.floor(j / (useBlue ? 3 : 2)))) continue;
+      [list[i], list[j]] = [list[j], list[i]];
+      const next = measure(b, r);
+      if (next.c < cur.c || (next.c === cur.c && next.e <= cur.e)) cur = next;
+      else [list[i], list[j]] = [list[j], list[i]];
+    }
+    if (!best || cur.c < best.c || (cur.c === best.c && cur.e < best.e)) best = { b: [...b], r: [...r], ...cur };
+    if (best.c === 0) break;
+  }
+  if (!best) return { slices: [], ok: false };
+  // El orden dentro de la slice decide dónde va cada sistema en el mapa (si no hay choques).
+  return { slices: build(best.b, best.r).map((ids) => shuffle(ids, rng)), ok: best.c === 0 };
+}
+
+/** Intercambia dos sistemas: entre slices, dentro de una, o uno de una slice con uno que no se usa. */
+export function swapTiles(slices: number[][], a: number, b: number): number[][] {
+  return slices.map((ids) => ids.map((id) => (id === a ? b : id === b ? a : id)));
+}
+
+export function newDraft(
+  names: string[],
+  slices: number[][],
+  factionPool: string[],
+  settings: DraftSettings,
+  rng: () => number = Math.random,
+): DraftState {
   return {
+    settings,
     players: shuffle(names, rng).map((name) => ({ name, slice: null, faction: null, position: null })),
     slices,
     factions: factionPool,

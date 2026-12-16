@@ -1,6 +1,7 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useConfirm } from '../components/ConfirmDialog';
 import { ANOMALY_LABEL, MapBoard, TileInfo, WORMHOLE_SYMBOL } from '../components/MapBoard';
+import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import { TECH_COLOR_HEX } from '../content';
 import {
   DRAFT_PLAYERS,
@@ -10,18 +11,24 @@ import {
   currentPlayer,
   currentRound,
   generateSlices,
+  isRed,
   mapString,
   maxSlices,
   newDraft,
   pick,
+  sliceProblems,
   sliceStats,
+  swapTiles,
   undoPick,
+  valueSpread,
+  withSettings,
   type DraftKind,
+  type DraftSettings,
   type DraftState,
 } from '../draft';
 import type { GameState, Update } from '../game';
 import { useI18n } from '../i18n';
-import type { Faction, SystemTile } from '../types';
+import type { Anomaly, Faction, SystemTile } from '../types';
 
 interface Props {
   game: GameState;
@@ -35,6 +42,59 @@ interface Props {
   /** Todas las facciones (para mostrar las de un draft aunque después se apague su expansión). */
   allFactions: Faction[];
   onGoToGame: () => void;
+  share: ShareProps;
+  /** Quién es este dispositivo en el draft (nombre, '*' = elige por todos, null = sin elegir). */
+  drafter: string | null;
+  setDrafter: (name: string | null) => void;
+}
+
+const SETTINGS_KEY = 'ti4rl.draftSettings';
+const DRAFTER_KEY = 'ti4rl.drafter';
+export const EVERYONE = '*';
+
+/** Quién es este dispositivo en el draft: se guarda en el dispositivo, no en la partida compartida. */
+export function useDrafter() {
+  const [drafter, setDrafter] = useState<string | null>(() => localStorage.getItem(DRAFTER_KEY));
+  useEffect(() => {
+    if (drafter) localStorage.setItem(DRAFTER_KEY, drafter);
+    else localStorage.removeItem(DRAFTER_KEY);
+  }, [drafter]);
+  return [drafter, setDrafter] as const;
+}
+
+/** Si al dispositivo le toca elegir en el draft (sólo si eligió su nombre). */
+export function isMyDraftTurn(draft: DraftState | null, drafter: string | null): boolean {
+  if (!draft || !drafter || drafter === EVERYONE) return false;
+  const who = currentPlayer(draft);
+  return who !== null && draft.players[who].name === drafter;
+}
+
+/** Cuando le toca al dispositivo: vibra, lo avisa en el título de la pestaña y, si está en segundo plano, con una notificación. */
+export function useDraftTurnAlert(myTurn: boolean, picks: number, title: string, body: string) {
+  useEffect(() => {
+    if (!myTurn) return;
+    navigator.vibrate?.(200);
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(title, { body, tag: 'ti4rl-draft' });
+      } catch {
+        // Algunos navegadores de celular sólo muestran notificaciones desde un service worker.
+      }
+    }
+    const previous = document.title;
+    document.title = `⬡ ${title} · ${previous}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [myTurn, picks, title, body]);
+}
+
+function loadSettings(): DraftSettings {
+  try {
+    return withSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null'));
+  } catch {
+    return withSettings();
+  }
 }
 
 function sample<T>(list: T[], n: number): T[] {
@@ -46,29 +106,106 @@ function sample<T>(list: T[], n: number): T[] {
   return a.slice(0, n);
 }
 
-export function MapView({ game, update, tiles, allTiles, factions, allFactions, onGoToGame }: Props) {
-  const { draft } = game;
-  if (!draft) return <DraftSetup update={update} tiles={tiles} factions={factions} />;
-  return <DraftBoard draft={draft} update={update} tiles={tiles} allTiles={allTiles} allFactions={allFactions} onGoToGame={onGoToGame} />;
+/** Nombres sin repetir: cada jugador se identifica por el suyo. */
+function uniqueNames(names: string[]): string[] {
+  const seen = new Map<string, number>();
+  return names.map((name) => {
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    return n > 1 ? `${name} ${n}` : name;
+  });
 }
 
-/** Configuración: nombres de los jugadores y tamaño de los pools. */
+export function MapView(props: Props) {
+  const { draft } = props.game;
+  if (!draft) return <DraftSetup update={props.update} tiles={props.tiles} factions={props.factions} />;
+  return <DraftBoard {...props} draft={draft} />;
+}
+
+/** Un número con decimales; vacío = sin límite (si se permite). */
+function NumField({ label, value, onChange, empty }: { label: ReactNode; value: number | null; onChange: (v: number | null) => void; empty?: string }) {
+  const [text, setText] = useState(value === null ? '' : String(value));
+  useEffect(() => {
+    setText((cur) => (cur !== '' && Number(cur) === value ? cur : value === null ? '' : String(value)));
+  }, [value]);
+  return (
+    <label className="num-field">
+      <span>{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        step={0.5}
+        value={text}
+        placeholder={empty}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (e.target.value === '') onChange(empty !== undefined ? null : 0);
+          else if (!Number.isNaN(Number(e.target.value))) onChange(Number(e.target.value));
+        }}
+      />
+    </label>
+  );
+}
+
+const ANOMALIES: Anomaly[] = ['asteroid-field', 'gravity-rift', 'nebula', 'supernova'];
+
+/** Los parámetros de balance: rango de valor, diferencia máxima y pesos. */
+function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; onChange: (s: DraftSettings) => void; tiles: SystemTile[] }) {
+  const { t } = useI18n();
+  const legendaries = useMemo(() => tiles.flatMap((tile) => tile.planets.filter((p) => p.legendary).map((p) => p.name)), [tiles]);
+  const set = (patch: Partial<DraftSettings>) => onChange({ ...settings, ...patch });
+  return (
+    <div className="draft-settings">
+      <p className="muted small">{t.map.settingsHint}</p>
+      <div className="num-grid">
+        <NumField label={t.map.maxSpread} value={settings.maxSpread} onChange={(v) => set({ maxSpread: Math.max(0, v ?? 0) })} />
+        <NumField label={t.map.minValue} value={settings.minValue} empty={t.map.noLimit} onChange={(v) => set({ minValue: v })} />
+        <NumField label={t.map.maxValue} value={settings.maxValue} empty={t.map.noLimit} onChange={(v) => set({ maxValue: v })} />
+      </div>
+      <h4 className="field-label">{t.map.weights}</h4>
+      <p className="muted small">{t.map.weightsHint}</p>
+      <div className="num-grid">
+        {legendaries.map((name) => (
+          <NumField
+            key={name}
+            label={`★ ${name}`}
+            value={settings.legendary[name] ?? 0}
+            onChange={(v) => set({ legendary: { ...settings.legendary, [name]: v ?? 0 } })}
+          />
+        ))}
+        {ANOMALIES.map((a) => (
+          <NumField key={a} label={ANOMALY_LABEL[a]} value={settings.anomaly[a]} onChange={(v) => set({ anomaly: { ...settings.anomaly, [a]: v ?? 0 } })} />
+        ))}
+        <NumField label={t.map.weightWormhole} value={settings.wormhole} onChange={(v) => set({ wormhole: v ?? 0 })} />
+        <NumField label={t.map.weightTech} value={settings.tech} onChange={(v) => set({ tech: v ?? 0 })} />
+      </div>
+    </div>
+  );
+}
+
+/** Configuración: nombres de los jugadores, tamaño de los pools y parámetros de balance. */
 function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' | 'factions'>) {
   const { t } = useI18n();
   const [names, setNames] = useState<string[]>(() => Array.from({ length: DRAFT_PLAYERS }, () => ''));
   const most = maxSlices(tiles);
   const [sliceCount, setSliceCount] = useState(Math.min(most, DRAFT_PLAYERS + 1));
   const [factionCount, setFactionCount] = useState(Math.min(factions.length, DRAFT_PLAYERS + 3));
+  const [settings, setSettings] = useState(loadSettings);
   const enough = most >= DRAFT_PLAYERS && factions.length >= DRAFT_PLAYERS;
 
+  const changeSettings = (s: DraftSettings) => {
+    setSettings(s);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  };
+
   const start = () => {
-    const finalNames = names.map((n, i) => n.trim() || t.map.playerName(i + 1));
-    const slices = generateSlices(tiles, Math.min(sliceCount, most));
+    const finalNames = uniqueNames(names.map((n, i) => n.trim() || t.map.playerName(i + 1)));
+    const { slices } = generateSlices(tiles, Math.min(sliceCount, most), settings);
     const pool = sample(
       factions.map((f) => f.id),
       Math.min(factionCount, factions.length),
     );
-    update({ draft: newDraft(finalNames, slices, pool) });
+    update({ draft: newDraft(finalNames, slices, pool, settings) });
   };
 
   const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
@@ -117,6 +254,11 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
         </div>
         <p className="muted small">{t.map.poolHint(tiles.length, most)}</p>
 
+        <details className="draft-settings-box">
+          <summary>{t.map.settings}</summary>
+          <SettingsForm settings={settings} onChange={changeSettings} tiles={tiles} />
+        </details>
+
         {!enough && <p className="share-error">{t.map.notEnough}</p>}
         <button type="button" className="btn big full" disabled={!enough} onClick={start}>
           {t.map.start}
@@ -126,28 +268,38 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
   );
 }
 
-function DraftBoard({
-  draft,
-  update,
-  tiles,
-  allTiles,
-  allFactions,
-  onGoToGame,
-}: { draft: DraftState } & Pick<Props, 'update' | 'tiles' | 'allTiles' | 'allFactions' | 'onGoToGame'>) {
+function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, share, drafter, setDrafter }: Props & { draft: DraftState }) {
   const { t } = useI18n();
   const confirm = useConfirm();
   const [selected, setSelected] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const [draftSettings, setDraftSettings] = useState<DraftSettings | null>(null);
+  const [notifyAsked, setNotifyAsked] = useState(false);
 
+  const settings = useMemo(() => withSettings(draft.settings), [draft.settings]);
   // Los sistemas del draft, aunque después se apague su expansión.
   const byId = useMemo(() => new Map(allTiles.map((tile) => [tile.id, tile])), [allTiles]);
   const factionsById = useMemo(() => new Map(allFactions.map((f) => [f.id, f])), [allFactions]);
   const cells = useMemo(() => buildMap(draft, byId), [draft, byId]);
+  const stats = useMemo(() => draft.slices.map((ids) => sliceStats(ids, byId, settings)), [draft.slices, byId, settings]);
   const who = currentPlayer(draft);
   const current = who === null ? null : draft.players[who];
   const done = who === null;
   const str = done ? mapString(cells) : null;
   const selectedCell = selected ? cells.get(selected) : undefined;
+  const started = draft.picks.length > 0;
+
+  // Quién es este dispositivo. Sin partida compartida, por defecto elige por todos.
+  const names = draft.players.map((p) => p.name);
+  const me = drafter === EVERYONE || (drafter && names.includes(drafter)) ? drafter : share.room ? null : EVERYONE;
+  const myTurn = !!current && (me === EVERYONE || me === current.name);
+  const canNotify = 'Notification' in window && Notification.permission === 'default' && !notifyAsked;
+
+  const values = stats.map((s) => s.value);
+  const spread = valueSpread(stats);
+  const balanced = spread <= settings.maxSpread && stats.every((s) => sliceProblems(s, settings).length === 0);
 
   const choose = (kind: DraftKind, value: number | string) =>
     update((g) => {
@@ -156,11 +308,37 @@ function DraftBoard({
     });
 
   const owner = (kind: DraftKind, value: number | string) => draft.players.find((p) => p[kind] === value);
-  const can = (kind: DraftKind, value: number | string) => !!current && current[kind] === null && !owner(kind, value);
+  const can = (kind: DraftKind, value: number | string) => myTurn && !!current && current[kind] === null && !owner(kind, value);
 
   const reset = async () => {
     if (await confirm(t.map.resetAsk, t.map.resetOk)) update({ draft: null });
   };
+
+  const regenerate = (s: DraftSettings) => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    const count = draft.slices.length;
+    const { slices } = generateSlices(tiles, count, s);
+    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, settings: s, slices } } : {}));
+    setSwapFrom(null);
+  };
+
+  // Edición a mano: se toca un sistema y después otro del mismo color para intercambiarlos.
+  const used = new Set(draft.slices.flat());
+  const unused = tiles.filter((tile) => !used.has(tile.id));
+  const sameColor = (a: number, b: number) => {
+    const x = byId.get(a);
+    const y = byId.get(b);
+    return !!x && !!y && isRed(x) === isRed(y);
+  };
+  const tapTile = (id: number) => {
+    if (swapFrom === null || swapFrom === id) return setSwapFrom(swapFrom === id ? null : id);
+    if (!sameColor(swapFrom, id)) return setSwapFrom(id);
+    const from = swapFrom;
+    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, slices: swapTiles(g.draft.slices, from, id) } } : {}));
+    setSwapFrom(null);
+  };
+  const tileClass = (tile: SystemTile) =>
+    `tile-btn${isRed(tile) ? ' red' : ''}${swapFrom === tile.id ? ' picked' : ''}${swapFrom !== null && swapFrom !== tile.id && !sameColor(swapFrom, tile.id) ? ' other' : ''}`;
 
   // Al terminar: la mesa, el orden de los lugares y el speaker pasan a la partida.
   const apply = () =>
@@ -182,14 +360,59 @@ function DraftBoard({
     }
   };
 
+  const askNotify = () => {
+    setNotifyAsked(true);
+    void Notification.requestPermission();
+  };
+
+  const tileLabel = (tile: SystemTile) => (
+    <>
+      <span className="tile-num">{tile.id}</span>
+      {tile.planets.length ? tile.planets.map((p) => `${p.legendary ? '★ ' : ''}${p.name} ${p.resources}/${p.influence}`).join(', ') : t.map.emptySystem}
+      {tile.anomaly ? ` (${ANOMALY_LABEL[tile.anomaly]})` : ''}
+      {tile.wormhole ? ` ${WORMHOLE_SYMBOL[tile.wormhole]}` : ''}
+    </>
+  );
+
+  const personal = !!me && me !== EVERYONE;
+
   return (
     <div className="view map">
-      <section className="card draft-status">
+      {!me ? (
+        <section className="card draft-who">
+          <h2>{t.map.who}</h2>
+          <p className="muted small">{t.map.whoHint}</p>
+          <div className="chips">
+            {names.map((name) => (
+              <button key={name} type="button" className="chip" onClick={() => setDrafter(name)}>
+                {name}
+              </button>
+            ))}
+            <button type="button" className="chip" onClick={() => setDrafter(EVERYONE)}>
+              {t.map.everyone}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="draft-me">
+          <span>{personal ? t.map.youAre(me) : t.map.youAreAll}</span>
+          <button type="button" className="link-btn" onClick={() => setDrafter(null)}>
+            {t.map.change}
+          </button>
+          {share.room && personal && canNotify && !done && (
+            <button type="button" className="link-btn" onClick={askNotify}>
+              🔔 {t.map.notify}
+            </button>
+          )}
+        </div>
+      )}
+
+      <section className={`card draft-status${personal && myTurn ? ' my-turn' : ''}`}>
         {current ? (
           <>
             <span className="muted">{t.map.round(currentRound(draft), DRAFT_ROUNDS)}</span>
-            <h2>{t.map.turn(current.name)}</h2>
-            <p className="muted small">{t.map.turnHint}</p>
+            <h2>{personal && myTurn ? t.map.yourTurn : t.map.turn(current.name)}</h2>
+            <p className="muted small">{myTurn ? t.map.turnHint : me ? t.map.waiting : t.map.whoFirst}</p>
           </>
         ) : (
           <>
@@ -209,23 +432,39 @@ function DraftBoard({
           </>
         )}
         <div className="share-actions">
-          <button type="button" className="btn ghost small-btn" disabled={!draft.picks.length} onClick={() => update((g) => (g.draft ? { draft: undoPick(g.draft) } : {}))}>
+          <button type="button" className="btn ghost small-btn" disabled={!started} onClick={() => update((g) => (g.draft ? { draft: undoPick(g.draft) } : {}))}>
             ↶ {t.map.undo}
           </button>
-          {!draft.picks.length && (
-            <button
-              type="button"
-              className="btn ghost small-btn"
-              onClick={() => update((g) => (g.draft ? { draft: { ...g.draft, slices: generateSlices(tiles, g.draft.slices.length) } } : {}))}
-            >
-              ⟳ {t.map.reroll}
-            </button>
+          {!started && (
+            <>
+              <button type="button" className="btn ghost small-btn" onClick={() => regenerate(settings)}>
+                ⟳ {t.map.reroll}
+              </button>
+              <button
+                type="button"
+                className="btn ghost small-btn"
+                aria-pressed={editing}
+                onClick={() => {
+                  setEditing((e) => !e);
+                  setSwapFrom(null);
+                }}
+              >
+                ✎ {editing ? t.map.editDone : t.map.edit}
+              </button>
+            </>
           )}
           <button type="button" className="btn ghost small-btn danger-text" onClick={() => void reset()}>
             {t.map.reset}
           </button>
         </div>
       </section>
+
+      {!share.room && (
+        <section className="card">
+          <p className="muted small">{t.map.shareHint}</p>
+          <SharePanel {...share} />
+        </section>
+      )}
 
       <section className="card">
         <MapBoard cells={cells} draft={draft} factionsById={factionsById} selected={selected} onSelect={setSelected} />
@@ -248,7 +487,10 @@ function DraftBoard({
             const f = p.faction ? factionsById.get(p.faction) : undefined;
             return (
               <li key={i} className={i === who ? 'current' : ''}>
-                <strong>{p.name}</strong>
+                <strong>
+                  {p.name}
+                  {p.name === me ? ` (${t.map.you})` : ''}
+                </strong>
                 <span className="draft-picks">
                   <span>{p.slice !== null ? `${t.map.slice} ${SLICE_LETTERS[p.slice]}` : '—'}</span>
                   <span style={f ? ({ '--faction': f.color } as CSSProperties) : undefined} className={f ? 'faction-tag' : ''}>
@@ -264,16 +506,45 @@ function DraftBoard({
 
       <section className="card">
         <h3 className="field-label first">{t.map.pickSlice}</h3>
+        {values.length > 0 && (
+          <p className={`small ${balanced ? 'muted' : 'share-error'}`}>
+            {t.map.balance(Math.min(...values), Math.max(...values), spread, settings.maxSpread)}
+            {!balanced && !started && ` ${t.map.notBalanced}`}
+          </p>
+        )}
+        {!started && (
+          <details
+            className="draft-settings-box"
+            onToggle={(e) => {
+              if ((e.currentTarget as HTMLDetailsElement).open) setDraftSettings(settings);
+            }}
+          >
+            <summary>{t.map.settings}</summary>
+            {draftSettings && (
+              <>
+                <SettingsForm settings={draftSettings} onChange={setDraftSettings} tiles={tiles} />
+                <button type="button" className="btn full" onClick={() => regenerate(draftSettings)}>
+                  ⟳ {t.map.regenerate}
+                </button>
+              </>
+            )}
+          </details>
+        )}
+        {editing && !started && <p className="muted small">{t.map.editHint}</p>}
         <div className="slice-list">
           {draft.slices.map((ids, i) => {
-            const s = sliceStats(ids, byId);
+            const s = stats[i];
             const taken = owner('slice', i);
-            return (
-              <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => choose('slice', i)}>
+            const problems = sliceProblems(s, settings);
+            const head = (
+              <>
                 <span className="slice-head">
                   <strong>
                     {t.map.slice} {SLICE_LETTERS[i]}
                   </strong>
+                  <span className="slice-value">
+                    {t.map.value} {s.value}
+                  </span>
                   {taken && <span className="muted small">{taken.name}</span>}
                 </span>
                 <span className="slice-stats">
@@ -284,23 +555,60 @@ function DraftBoard({
                   {s.wormholes.map((w) => ` ${WORMHOLE_SYMBOL[w]}`).join('')}
                   {s.legendary ? ' ★' : ''}
                 </span>
+                {problems.length > 0 && <span className="slice-problems">{problems.map((p) => t.map.problem[p]).join(' · ')}</span>}
+              </>
+            );
+            if (editing && !started) {
+              return (
+                <div key={i} className="slice-card editing">
+                  {head}
+                  <span className="slice-tiles">
+                    {ids.flatMap((id) => {
+                      const tile = byId.get(id);
+                      return tile
+                        ? [
+                            <button key={id} type="button" className={tileClass(tile)} onClick={() => tapTile(id)}>
+                              {tileLabel(tile)}
+                            </button>,
+                          ]
+                        : [];
+                    })}
+                  </span>
+                </div>
+              );
+            }
+            return (
+              <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => choose('slice', i)}>
+                {head}
                 <span className="slice-tiles">
-                  {ids.map((id) => {
+                  {ids.flatMap((id) => {
                     const tile = byId.get(id);
-                    if (!tile) return null;
-                    return (
-                      <span key={id} className={tile.anomaly || !tile.planets.length ? 'red' : ''}>
-                        {tile.planets.length ? tile.planets.map((p) => `${p.name} ${p.resources}/${p.influence}`).join(', ') : t.map.emptySystem}
-                        {tile.anomaly ? ` (${ANOMALY_LABEL[tile.anomaly]})` : ''}
-                        {tile.wormhole ? ` ${WORMHOLE_SYMBOL[tile.wormhole]}` : ''}
-                      </span>
-                    );
+                    return tile
+                      ? [
+                          <span key={id} className={isRed(tile) ? 'red' : ''}>
+                            {tileLabel(tile)}
+                          </span>,
+                        ]
+                      : [];
                   })}
                 </span>
               </button>
             );
           })}
         </div>
+        {editing && !started && (
+          <>
+            <h3 className="field-label">{t.map.unused}</h3>
+            <div className="slice-tiles unused-tiles">
+              {unused.map((tile) => (
+                <button key={tile.id} type="button" className={tileClass(tile)} onClick={() => tapTile(tile.id)}>
+                  {tileLabel(tile)}
+                </button>
+              ))}
+              {!unused.length && <span className="muted small">—</span>}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="card">
