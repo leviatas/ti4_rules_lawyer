@@ -64,6 +64,16 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect, tileC
           );
         }
 
+        if (cell.kind === 'hyperlane') {
+          return (
+            <g key={key} className="hex hyperlane">
+              <polygon points={corners(x, y)} />
+              <line x1={x - 30} y1={y + 18} x2={x + 30} y2={y - 18} />
+              <line x1={x - 30} y1={y - 18} x2={x + 30} y2={y + 18} />
+            </g>
+          );
+        }
+
         if (cell.kind === 'open') {
           return (
             <g key={key} className="hex open">

@@ -2525,3 +2525,21 @@ details.card > summary .muted {
   border-color: #3fd5e0;
   color: #9ff0f5;
 }
+
+.map-board .hex.hyperlane polygon {
+  fill: #2a2f3d;
+  stroke: #454c60;
+}
+
+.map-board .hex.hyperlane line {
+  stroke: #6b7280;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.draft-player-count {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.6rem 0 0.2rem;
+}

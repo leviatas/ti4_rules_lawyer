@@ -1,6 +1,7 @@
 import type { Anomaly, SystemTile, TechColor } from './types';
 
-// Draft del mapa para 6 jugadores, en dos formatos:
+// Draft del mapa para 3 a 6 jugadores (mapa de 3 anillos; con menos de 6, los
+// lugares que sobran van con hyperlanes, como en PoK), en dos formatos:
 // - Milty: slices de 5 sistemas (3 azules y 2 rojos) y cada jugador elige, en
 //   orden serpiente, una slice, una facción y su lugar en el orden de speaker
 //   (que es también dónde se sienta en el mapa).
@@ -12,14 +13,25 @@ import type { Anomaly, SystemTile, TechColor } from './types';
 // vive en GameState (y se comparte si la partida está compartida), y cada
 // dispositivo calcula el mismo mapa.
 
-export const DRAFT_PLAYERS = 6;
+/** Lugares para home systems en el mapa de 3 anillos. */
+export const MAP_SEATS = 6;
+export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 6;
+
+/** Qué lugares del mapa se usan según la cantidad de jugadores (1 = abajo, en sentido horario); el resto lleva hyperlanes. */
+export function activeSeats(players: number): number[] {
+  if (players <= 3) return [1, 3, 5];
+  if (players === 4) return [1, 2, 4, 5];
+  if (players === 5) return [1, 2, 3, 4, 5];
+  return [1, 2, 3, 4, 5, 6];
+}
 
 export type DraftMode = 'milty' | 'nucleus';
 
 export type DraftKind = 'slice' | 'faction' | 'position' | 'seat';
 
 /** Sistemas del centro en Nucleus: uno pegado a Mecatol y un equidistante por asiento. */
-export const NUCLEUS_SIZE = DRAFT_PLAYERS * 2;
+export const NUCLEUS_SIZE = MAP_SEATS * 2;
 
 /** Azules y rojos de cada slice según el formato. */
 export const SLICE_SHAPE: Record<DraftMode, { blue: number; red: number }> = {
@@ -62,8 +74,14 @@ export const draftMode = (d: DraftState): DraftMode => d.mode ?? 'milty';
 /** Rondas del draft: una por cada cosa que elige cada jugador. */
 export const draftRounds = (d: DraftState): number => (draftMode(d) === 'nucleus' ? 4 : 3);
 
-/** Asiento en el mapa de un jugador (en Milty, su lugar en el orden de speaker). */
-export const mapSeat = (d: DraftState, p: DraftPlayer): number | null => (draftMode(d) === 'nucleus' ? (p.seat ?? null) : p.position);
+/**
+ * Lugar en el mapa (1 a 6) de un jugador: en Milty sale de su lugar en el orden
+ * de speaker y en Nucleus de su asiento, salteando los lugares con hyperlanes.
+ */
+export function mapSeat(d: DraftState, p: DraftPlayer): number | null {
+  const pickNum = draftMode(d) === 'nucleus' ? (p.seat ?? null) : p.position;
+  return pickNum === null ? null : (activeSeats(d.players.length)[pickNum - 1] ?? null);
+}
 
 /**
  * Parámetros de balance. El valor de una slice es su óptimo (resources +
@@ -149,15 +167,15 @@ export const SLICE_SPOTS: SliceSpot[] = ['right', 'left', 'front', 'mecatol', 'e
 /** Los lugares del centro en Nucleus, en el orden de `DraftState.nucleus`. */
 export function nucleusHexes(): Hex[] {
   const out: Hex[] = [];
-  for (let seat = 1; seat <= DRAFT_PLAYERS; seat++) out.push(sliceHexes(seat)[3]);
-  for (let seat = 1; seat <= DRAFT_PLAYERS; seat++) out.push(sliceHexes(seat)[4]);
+  for (let seat = 1; seat <= MAP_SEATS; seat++) out.push(sliceHexes(seat)[3]);
+  for (let seat = 1; seat <= MAP_SEATS; seat++) out.push(sliceHexes(seat)[4]);
   return out;
 }
 
 /** Los sistemas del centro que tocan a un asiento: el pegado a Mecatol, el equidistante de la izquierda y el de la derecha (índices en `nucleus`). */
 export function seatNucleus(seat: number): { mecatol: number; left: number; right: number } {
   const i = seat - 1;
-  return { mecatol: i, left: DRAFT_PLAYERS + i, right: DRAFT_PLAYERS + ((i + DRAFT_PLAYERS - 1) % DRAFT_PLAYERS) };
+  return { mecatol: i, left: MAP_SEATS + i, right: MAP_SEATS + ((i + MAP_SEATS - 1) % MAP_SEATS) };
 }
 
 /** Todos los lugares del mapa de 3 anillos, en el orden del map string: anillo por anillo, desde el norte en sentido horario. */
@@ -392,6 +410,8 @@ export function generateNucleus(
   count: number,
   settings: DraftSettings = DEFAULT_SETTINGS,
   rng: () => number = Math.random,
+  /** Lugares del mapa con jugador (los demás llevan hyperlanes): sólo esos asientos se balancean. */
+  active: number[] = activeSeats(MAX_PLAYERS),
 ): GeneratedNucleus {
   const byId = new Map(tiles.map((t) => [t.id, t]));
   const value = new Map(tiles.map((t) => [t.id, sliceStats([t.id], byId, settings)]));
@@ -420,8 +440,8 @@ export function generateNucleus(
   const measure = (b: number[], r: number[], order: number[]) => {
     const slices = build(b, r).map((ids) => sliceStats(ids, byId, settings));
     const nucleus = center(b, r, order);
-    const seats = Array.from({ length: DRAFT_PLAYERS }, (_, i) => {
-      const n = seatNucleus(i + 1);
+    const seats = active.map((seat) => {
+      const n = seatNucleus(seat);
       const v = (k: number) => value.get(nucleus[k])!;
       return { value: v(n.mecatol).value + (v(n.left).value + v(n.right).value) / 2, legendary: v(n.mecatol).legendary + v(n.left).legendary + v(n.right).legendary };
     });
@@ -540,7 +560,9 @@ export type MapCell =
   /** `player` null: sistema del centro en Nucleus. */
   | { kind: 'system'; tile: SystemTile; player: number | null }
   /** Asiento libre: en Milty, el lugar en el orden de speaker; en Nucleus, el asiento. */
-  | { kind: 'open'; position: number };
+  | { kind: 'open'; position: number }
+  /** Lugar sin jugador (menos de 6): va con hyperlanes. */
+  | { kind: 'hyperlane' };
 
 function neighbors(h: Hex): string[] {
   return DIRS.map((d) => hexKey(add(h, d)));
@@ -578,11 +600,19 @@ export function buildMap(d: DraftState, byId: Map<number, SystemTile>): Map<stri
       placed.set(hexKey(h), tile);
     });
   }
-  for (let position = 1; position <= DRAFT_PLAYERS; position++) {
+  const active = activeSeats(d.players.length);
+  const nucleusMode = draftMode(d) === 'nucleus';
+  for (let position = 1; position <= MAP_SEATS; position++) {
+    if (!active.includes(position)) {
+      // Sin jugador: el home y su slice van con hyperlanes (el centro de Nucleus queda).
+      const hexes = [homeHex(position), ...sliceHexes(position).slice(0, nucleusMode ? 3 : 5)];
+      for (const h of hexes) cells.set(hexKey(h), { kind: 'hyperlane' });
+      continue;
+    }
     const player = d.players.findIndex((p) => mapSeat(d, p) === position);
     const owner = player >= 0 ? d.players[player] : null;
     if (!owner || owner.slice === null) {
-      cells.set(hexKey(homeHex(position)), player >= 0 ? { kind: 'home', player } : { kind: 'open', position });
+      cells.set(hexKey(homeHex(position)), player >= 0 ? { kind: 'home', player } : { kind: 'open', position: active.indexOf(position) + 1 });
       continue;
     }
     cells.set(hexKey(homeHex(position)), { kind: 'home', player });
