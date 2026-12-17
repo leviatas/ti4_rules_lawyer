@@ -121,7 +121,7 @@ const es = {
     sliceCount: 'Slices',
     factionCount: 'Facciones en el pool',
     poolHint: (tiles: number, max: number) =>
-      `Hay ${tiles} sistemas según las expansiones de Partida: alcanzan para ${max} slices. El orden del draft se sortea.`,
+      `Hay ${tiles} sistemas según las expansiones de Partida: alcanzan para ${max} slices. El orden del draft se sortea y las facciones sorteadas pasan a Partida (al terminar quedan sólo las elegidas).`,
     notEnough: 'Hace falta al menos una slice y una facción por jugador: revisá las expansiones en Partida.',
     playerCount: 'Cantidad de jugadores',
     hyperlaneHint: 'Con menos de 6 se usa el mismo mapa y los lugares que sobran van con hyperlanes (de PoK), marcados con una cruz en el mapa.',
@@ -456,7 +456,7 @@ const en: Messages = {
     sliceCount: 'Slices',
     factionCount: 'Factions in the pool',
     poolHint: (tiles: number, max: number) =>
-      `There are ${tiles} systems with the expansions chosen in Game: enough for ${max} slices. Draft order is random.`,
+      `There are ${tiles} systems with the expansions chosen in Game: enough for ${max} slices. Draft order is random, and the drawn factions are set in Game (once the draft ends, only the picked ones remain).`,
     notEnough: 'You need at least one slice and one faction per player: check the expansions in Game.',
     playerCount: 'Number of players',
     hyperlaneHint: 'With fewer than 6, the same map is used and the leftover spots get hyperlanes (from PoK), marked with a cross on the map.',
@@ -789,7 +789,7 @@ const it: Messages = {
     sliceCount: 'Slice',
     factionCount: 'Fazioni nel pool',
     poolHint: (tiles: number, max: number) =>
-      `Ci sono ${tiles} sistemi con le espansioni scelte in Partita: bastano per ${max} slice. L'ordine del draft è casuale.`,
+      `Ci sono ${tiles} sistemi con le espansioni scelte in Partita: bastano per ${max} slice. L'ordine del draft è casuale e le fazioni estratte passano in Partita (alla fine restano solo quelle scelte).`,
     notEnough: 'Serve almeno una slice e una fazione per giocatore: controlla le espansioni in Partita.',
     playerCount: 'Numero di giocatori',
     hyperlaneHint: 'Con meno di 6 si usa la stessa mappa e i posti che avanzano vanno con hyperlanes (di PoK), segnati con una croce sulla mappa.',

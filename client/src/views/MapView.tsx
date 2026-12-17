@@ -238,7 +238,12 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
       factions.map((f) => f.id),
       Math.min(factionCount, factions.length),
     );
-    update({ draft: newDraft(finalNames, slices, pool, settings, Math.random, nucleus) });
+    // Las facciones sorteadas pasan a Partida, así el reglamento ya muestra lo de todas mientras se draftea; al terminar quedan sólo las elegidas.
+    update((g) => ({
+      draft: newDraft(finalNames, slices, pool, settings, Math.random, nucleus),
+      factions: pool,
+      speaker: g.speaker && pool.includes(g.speaker) ? g.speaker : null,
+    }));
   };
 
   const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
