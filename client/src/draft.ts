@@ -67,9 +67,32 @@ export interface DraftState {
   mode?: DraftMode;
   /** Nucleus: los sistemas del centro, en orden: los pegados a Mecatol del asiento 1 al 6 y después los equidistantes. */
   nucleus?: number[];
+  /** Seed con el que se sorteó: con la misma configuración arma exactamente el mismo draft. */
+  seed?: number;
+  /** Se cambiaron las slices a mano o se volvieron a sortear: el seed ya no reproduce lo que hay. */
+  seedEdited?: boolean;
 }
 
 export const draftMode = (d: DraftState): DraftMode => d.mode ?? 'milty';
+
+export const MAX_SEED = 999999;
+
+/** Un seed al azar, de 1 a 999999. */
+export function randomSeed(): number {
+  return 1 + Math.floor(Math.random() * MAX_SEED);
+}
+
+/** Generador de números al azar a partir de un seed (mulberry32): el mismo seed da siempre la misma secuencia. */
+export function seededRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /** Rondas del draft: una por cada cosa que elige cada jugador. */
 export const draftRounds = (d: DraftState): number => (draftMode(d) === 'nucleus' ? 4 : 3);
@@ -107,15 +130,17 @@ export const DEFAULT_SETTINGS: DraftSettings = {
   maxSpread: 2,
   minValue: null,
   maxValue: null,
-  legendary: {},
-  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 0 },
+  // Lo que vale cada planeta legendary por su habilidad.
+  legendary: { Primor: 1, "Hope's End": 2, Faunus: 1, Emelpar: 2, Tempesta: 1, Industrex: 2 },
+  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 1.5 },
   wormhole: 0,
-  tech: 0,
-  station: 0,
+  tech: 0.5,
+  station: 1,
 };
 
+/** Completa con los valores por defecto lo que no se haya puesto. */
 export function withSettings(s?: Partial<DraftSettings> | null): DraftSettings {
-  return { ...DEFAULT_SETTINGS, ...s, anomaly: { ...DEFAULT_SETTINGS.anomaly, ...s?.anomaly }, legendary: { ...s?.legendary } };
+  return { ...DEFAULT_SETTINGS, ...s, anomaly: { ...DEFAULT_SETTINGS.anomaly, ...s?.anomaly }, legendary: { ...DEFAULT_SETTINGS.legendary, ...s?.legendary } };
 }
 
 // ───── Geometría ─────

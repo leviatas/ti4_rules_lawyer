@@ -27,6 +27,9 @@ import {
   sliceProblems,
   sliceStats,
   swapTiles,
+  MAX_SEED,
+  randomSeed,
+  seededRng,
   undoPick,
   valueSpread,
   withSettings,
@@ -109,10 +112,10 @@ function loadSettings(): DraftSettings {
   }
 }
 
-function sample<T>(list: T[], n: number): T[] {
+function sample<T>(list: T[], n: number, rng: () => number = Math.random): T[] {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a.slice(0, n);
@@ -162,8 +165,15 @@ function NumField({ label, value, onChange, empty }: { label: ReactNode; value: 
 const ANOMALIES: Anomaly[] = ['asteroid-field', 'gravity-rift', 'nebula', 'supernova', 'entropic-scar'];
 
 /** Las slices (y, en Nucleus, el centro) con los sistemas de las expansiones activas. */
-function generate(mode: DraftMode, tiles: SystemTile[], count: number, settings: DraftSettings, players: number): { slices: number[][]; nucleus?: number[] } {
-  return mode === 'nucleus' ? generateNucleus(tiles, count, settings, Math.random, activeSeats(players)) : generateSlices(tiles, count, settings);
+function generate(
+  mode: DraftMode,
+  tiles: SystemTile[],
+  count: number,
+  settings: DraftSettings,
+  players: number,
+  rng: () => number = Math.random,
+): { slices: number[][]; nucleus?: number[] } {
+  return mode === 'nucleus' ? generateNucleus(tiles, count, settings, rng, activeSeats(players)) : generateSlices(tiles, count, settings, rng);
 }
 
 /** Los parámetros de balance: rango de valor, diferencia máxima y pesos. */
@@ -215,6 +225,7 @@ function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'up
   const [wantedFactions, setFactionCount] = useState(playerCount + 3);
   const factionCount = Math.max(Math.min(playerCount, factions.length), Math.min(wantedFactions, factions.length));
   const [settings, setSettings] = useState(loadSettings);
+  const [seedText, setSeedText] = useState('');
   const enough = most >= playerCount && factions.length >= playerCount;
 
   const changePlayers = (n: number) => {
@@ -231,14 +242,19 @@ function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'up
 
   const start = () => {
     const finalNames = uniqueNames(names.map((n, i) => n.trim() || t.map.playerName(i + 1)));
-    const { slices, nucleus } = generate(mode, tiles, sliceCount, settings, playerCount);
+    // Todo el sorteo (slices, facciones y orden de los jugadores) sale del seed, en este orden.
+    const typed = Number(seedText);
+    const seed = Number.isInteger(typed) && typed >= 1 && typed <= MAX_SEED ? typed : randomSeed();
+    const rng = seededRng(seed);
+    const { slices, nucleus } = generate(mode, tiles, sliceCount, settings, playerCount, rng);
     const pool = sample(
       factions.map((f) => f.id),
       Math.min(factionCount, factions.length),
+      rng,
     );
     // Las facciones sorteadas pasan a Partida, así el reglamento ya muestra lo de todas mientras se draftea; al terminar quedan sólo las elegidas.
     update((g) => ({
-      draft: newDraft(finalNames, slices, pool, settings, Math.random, nucleus),
+      draft: { ...newDraft(finalNames, slices, pool, settings, rng, nucleus), seed },
       factions: pool,
       speaker: g.speaker && pool.includes(g.speaker) ? g.speaker : null,
     }));
@@ -324,6 +340,19 @@ function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'up
           <SettingsForm settings={settings} onChange={changeSettings} tiles={tiles} />
         </details>
 
+        <label className="draft-seed">
+          <span className="field-label">{t.map.seed}</span>
+          <input
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={6}
+            value={seedText}
+            placeholder={t.map.seedRandom}
+            onChange={(e) => setSeedText(e.target.value.replace(/\D/g, ''))}
+          />
+        </label>
+        <p className="muted small">{t.map.seedHint}</p>
+
         {!enough && <p className="share-error">{t.map.notEnough}</p>}
         <button type="button" className="btn big full" disabled={!enough} onClick={start}>
           {t.map.start}
@@ -338,6 +367,16 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
   const confirm = useConfirm();
   const [selected, setSelected] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [seedCopied, setSeedCopied] = useState(false);
+  const copySeed = async (seed: number) => {
+    try {
+      await navigator.clipboard.writeText(String(seed));
+      setSeedCopied(true);
+      setTimeout(() => setSeedCopied(false), 1500);
+    } catch {
+      // Sin portapapeles: el número queda a la vista.
+    }
+  };
   const [editing, setEditing] = useState(false);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [draftSettings, setDraftSettings] = useState<DraftSettings | null>(null);
@@ -409,7 +448,9 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
     const count = draft.slices.length;
     const { slices, nucleus: center } = generate(mode, tiles, count, s, draft.players.length);
-    update((g) => (g.draft && !g.draft.picks.length ? { draft: { ...g.draft, settings: s, slices, ...(center ? { nucleus: center } : {}) } } : {}));
+    update((g) =>
+      g.draft && !g.draft.picks.length ? { draft: { ...g.draft, settings: s, slices, ...(center ? { nucleus: center } : {}), seedEdited: true } } : {},
+    );
     setSwapFrom(null);
   };
 
@@ -436,7 +477,14 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
     const from = swapFrom;
     update((g) =>
       g.draft && !g.draft.picks.length
-        ? { draft: { ...g.draft, slices: swapTiles(g.draft.slices, from, id), ...(g.draft.nucleus ? { nucleus: swapTiles([g.draft.nucleus], from, id)[0] } : {}) } }
+        ? {
+            draft: {
+              ...g.draft,
+              slices: swapTiles(g.draft.slices, from, id),
+              ...(g.draft.nucleus ? { nucleus: swapTiles([g.draft.nucleus], from, id)[0] } : {}),
+              seedEdited: true,
+            },
+          }
         : {},
     );
     setSwapFrom(null);
@@ -555,6 +603,15 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
               </button>
             )}
           </>
+        )}
+        {draft.seed !== undefined && (
+          <p className="draft-seed-line small">
+            <span className="muted">{t.map.seed}:</span> <strong className="seed-number">{draft.seed}</strong>
+            <button type="button" className="btn ghost small-btn" onClick={() => void copySeed(draft.seed!)}>
+              {seedCopied ? t.map.seedCopied : t.map.seedCopy}
+            </button>
+            {draft.seedEdited && <span className="muted"> · {t.map.seedEdited}</span>}
+          </p>
         )}
         <div className="share-actions">
           <button type="button" className="btn ghost small-btn" disabled={!started} onClick={() => update((g) => (g.draft ? { draft: undoPick(g.draft) } : {}))}>
