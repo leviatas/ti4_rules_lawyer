@@ -32,10 +32,11 @@ export function TechIcon({ color, size = 18, title }: { color: TechColor; size?:
   return <GameIcon name={color} size={size} title={title} />;
 }
 
-/** Facciones con ícono (las de Thunder's Edge todavía no tienen). */
+/** Facciones con ícono. Las de Thunder's Edge salen del repo del bot de AsyncTI4 (AsyncTI4/TI4_map_generator_bot), pasadas a silueta. */
 const FACTION_ICONS = new Set([
   'arborec', 'letnev', 'saar', 'muaat', 'hacan', 'sol', 'creuss', 'l1z1x', 'mentak', 'naalu', 'nekro', 'sardakk', 'jolnar',
   'winnu', 'xxcha', 'yin', 'yssaril', 'argent', 'empyrean', 'mahact', 'naazrokha', 'nomad', 'titans', 'cabal', 'keleres',
+  'bastion', 'crimson', 'deepwrought', 'firmament', 'ralnel',
 ]);
 
 /**

@@ -70,3 +70,7 @@ Puesta en marcha (una sola vez, en el servidor):
 2. `cp .env.example .env`, completar `CLOUDFLARE_TUNNEL_TOKEN` y descomentar `COMPOSE_PROFILES=cloudflare`.
 3. En Cloudflare Zero Trust, el Public Hostname del túnel apunta a `http://client:80`.
 4. Registrar un runner self-hosted para este repo (GitHub → Settings → Actions → Runners) e instalarlo como servicio.
+
+## Íconos
+
+Los íconos de `client/public/icons` son de terceros y no tienen licencia libre: los de facciones del juego base, PoK y Keleres, technologies, traits y legendary vienen del pack "TI4 Icons" (2022-06-30); los de las facciones de Thunder's Edge, del repo del bot de AsyncTI4 (`AsyncTI4/TI4_map_generator_bot`, cuya licencia excluye el arte), pasados a silueta. Los símbolos del juego son de Fantasy Flight Games.
