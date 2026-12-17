@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n';
 import type { Faction, Technology } from '../../types';
 import { Player } from './common';
 import { TechPicker } from './TechPicker';
+import { TechIcon } from '../TechIcon';
 
 interface Props {
   game: GameState;
@@ -49,9 +50,9 @@ export function TechTracker({ game, update, players, techs }: Props) {
           const own = new Map(f.abilities.filter(isGained).map((a) => [a.id, a]));
           const chips = owned.flatMap((id) => {
             const tech = byId.get(id);
-            if (tech) return [{ id, name: tech.name, color: TECH_COLOR_HEX[tech.color] }];
+            if (tech) return [{ id, name: tech.name, color: TECH_COLOR_HEX[tech.color], icon: tech.color === 'unit' ? undefined : tech.color }];
             const ability = game.techMode === 'tracked' ? own.get(id) : undefined;
-            return ability ? [{ id, name: ability.name, color: f.color }] : [];
+            return ability ? [{ id, name: ability.name, color: f.color, icon: undefined }] : [];
           });
           return (
             <li key={f.id}>
@@ -65,7 +66,7 @@ export function TechTracker({ game, update, players, techs }: Props) {
                 <div className="tech-chips">
                   {chips.map((c) => (
                     <button key={c.id} type="button" className="tech-chip" onClick={() => setOpen(f.id)}>
-                      <span className="tech-color" style={{ background: c.color }} aria-hidden />
+                      {c.icon ? <TechIcon color={c.icon} size={16} /> : <span className="tech-color" style={{ background: c.color }} aria-hidden />}
                       {c.name}
                     </button>
                   ))}

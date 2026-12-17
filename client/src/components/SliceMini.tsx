@@ -1,6 +1,6 @@
 import type { Hex } from '../draft';
 import { useI18n } from '../i18n';
-import { TechGlyph, TechIcon } from './TechIcon';
+import { GameIcon, TechGlyph, TechIcon } from './TechIcon';
 import type { Anomaly, Planet, PlanetTrait, SystemTile, TechColor } from '../types';
 
 // Mini mapa de una slice (o de un asiento de Nucleus): el home abajo y los
@@ -293,7 +293,7 @@ export function SliceFeatures({
       ))}
       {Array.from({ length: legendary }, (_, i) => (
         <span key={`l${i}`} className="feat legendary" title={t.map.legendary}>
-          ★
+          <GameIcon name="legendary" size={18} title={t.map.legendary} />
         </span>
       ))}
       {wormholes.map((w, i) => (

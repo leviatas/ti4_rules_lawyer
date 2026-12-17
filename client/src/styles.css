@@ -1751,11 +1751,7 @@ details.card > summary .muted {
   vertical-align: middle;
 }
 
-.prereqs span {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-}
+
 
 /* ───── Partida compartida ───── */
 .share .share-actions {
@@ -2455,7 +2451,7 @@ details.card > summary .muted {
 }
 
 .slice-features .feat.legendary {
-  background: #f5c542;
+  background: transparent;
 }
 
 .slice-features .feat.wormhole {
@@ -2477,6 +2473,57 @@ details.card > summary .muted {
   display: inline-block;
   vertical-align: middle;
   flex: none;
+  object-fit: contain;
+}
+
+/* Símbolo de facción: PNG blanco usado como máscara, pintado con el color de la facción o del jugador. */
+.faction-icon {
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.chip .dot.faction-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.player-dot.faction-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tag-icon {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--faction);
+  vertical-align: middle;
+  margin-right: 0.3rem;
+}
+
+.tag-icon.faction-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.title-icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--faction);
+  vertical-align: -0.05em;
+  margin-right: 0.45rem;
+}
+
+.title-icon.faction-icon {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.25em;
 }
 
 .tile-info .tech-icon {
@@ -2650,4 +2697,12 @@ details.card > summary .muted {
   margin-left: auto;
   font-size: 0.8rem;
   white-space: nowrap;
+}
+
+.chip .dot.faction-icon {
+  opacity: 0.8;
+}
+
+.chip.active .dot.faction-icon {
+  opacity: 1;
 }

@@ -39,6 +39,7 @@ import {
 import type { GameState, Update } from '../game';
 import { useI18n } from '../i18n';
 import type { Anomaly, Faction, SystemTile } from '../types';
+import { FactionIcon } from '../components/TechIcon';
 
 interface Props {
   game: GameState;
@@ -631,6 +632,7 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
                 <span className="draft-picks">
                   <span>{p.slice !== null ? `${t.map.slice} ${SLICE_LETTERS[p.slice]}` : '—'}</span>
                   <span style={f ? ({ '--faction': f.color } as CSSProperties) : undefined} className={f ? 'faction-tag' : ''}>
+                    {f && <FactionIcon id={f.id} className="tag-icon" />}
                     {f?.shortName ?? '—'}
                   </span>
                   {nucleus && <span>{p.seat ? t.map.seat(p.seat) : '—'}</span>}
@@ -820,7 +822,7 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
                 title={f?.name}
                 onClick={() => void choose('faction', id)}
               >
-                <span className="dot" />
+                <FactionIcon id={id} />
                 {f?.shortName ?? id}
                 {taken ? ` · ${taken.name}` : ''}
               </button>
