@@ -185,11 +185,19 @@ input[type='checkbox'] {
   width: 100%;
   max-width: 980px;
   margin: 0 auto;
-  padding: 0.75rem 0.75rem calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1rem);
+  padding: 0.75rem 0.75rem 0.5rem;
 }
 
+/* En el celular, la versión queda abajo de todo, por encima de la barra de pestañas. */
 .footer {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.75rem calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.75rem);
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 .view {
