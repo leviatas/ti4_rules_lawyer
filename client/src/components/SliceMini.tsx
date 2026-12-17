@@ -1,6 +1,6 @@
-import { TECH_COLOR_HEX } from '../content';
 import type { Hex } from '../draft';
 import { useI18n } from '../i18n';
+import { TechGlyph, TechIcon } from './TechIcon';
 import type { Anomaly, Planet, PlanetTrait, SystemTile, TechColor } from '../types';
 
 // Mini mapa de una slice (o de un asiento de Nucleus): el home abajo y los
@@ -76,7 +76,7 @@ function PlanetDot({ p, x, y, r, showName, nameWidth }: { p: Planet; x: number; 
           {p.influence}
         </tspan>
       </text>
-      {p.tech && <circle cx={x + r * 0.75} cy={y - r * 0.75} r={4.5} fill={TECH_COLOR_HEX[p.tech]} stroke="#0b1020" strokeWidth={1} />}
+      {p.tech && <TechGlyph color={p.tech} x={x + r * 0.78} y={y - r * 0.78} size={r > 15 ? 13 : 11} />}
       {p.legendary && (
         <text x={x - r * 0.8} y={y - r * 0.55} className="mini-star">
           ★
@@ -193,7 +193,7 @@ export function SystemHex({
       ))}
       {tile.wormhole && (
         <g>
-          <circle cx={x + (hasPlanets ? 26 : anomalies.length ? 16 : 0)} cy={y + (hasPlanets ? 22 : -4)} r={hasPlanets ? 9 : 13} className="mini-wormhole" />
+          <circle cx={x + (hasPlanets ? 26 : anomalies.length ? 16 : 0)} cy={y + (hasPlanets ? 22 : -4)} r={hasPlanets ? 9 : 13} className={`mini-wormhole ${tile.wormhole}`} />
           <text x={x + (hasPlanets ? 26 : anomalies.length ? 16 : 0)} y={y + (hasPlanets ? 26 : 2)} className="mini-wormhole-text" style={{ fontSize: hasPlanets ? 11 : 15 }}>
             {WORMHOLE_SYMBOL[tile.wormhole]}
           </text>
@@ -258,7 +258,6 @@ export function SliceMini({ cells, onTile, label }: { cells: MiniCell[]; onTile?
   );
 }
 
-const TECH_LETTER: Record<TechColor, string> = { biotic: 'B', propulsion: 'P', cybernetic: 'C', warfare: 'W' };
 
 /** Lo importante de una slice, de un vistazo: especialidades, legendary, wormholes y anomalies. */
 export function SliceFeatures({
@@ -279,8 +278,8 @@ export function SliceFeatures({
   return (
     <span className="slice-features">
       {techs.map((c, i) => (
-        <span key={`t${i}`} className="feat tech" style={{ background: TECH_COLOR_HEX[c] }} title={t.map.techName[c]}>
-          {TECH_LETTER[c]}
+        <span key={`t${i}`} className="feat tech">
+          <TechIcon color={c} title={t.map.techName[c]} />
         </span>
       ))}
       {Array.from({ length: legendary }, (_, i) => (
@@ -289,7 +288,7 @@ export function SliceFeatures({
         </span>
       ))}
       {wormholes.map((w, i) => (
-        <span key={`w${i}`} className="feat wormhole" title={`${WORMHOLE_SYMBOL[w]} wormhole`}>
+        <span key={`w${i}`} className={`feat wormhole ${w}`} title={`${WORMHOLE_SYMBOL[w]} wormhole`}>
           {WORMHOLE_SYMBOL[w]}
         </span>
       ))}

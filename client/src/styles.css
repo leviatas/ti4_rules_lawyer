@@ -2287,7 +2287,7 @@ details.card > summary .muted {
   opacity: 0.85;
 }
 
-.sys-hex.nucleus polygon {
+.sys-hex.nucleus:not(.anomaly) polygon {
   stroke: #8a7a3a;
 }
 
@@ -2384,6 +2384,11 @@ details.card > summary .muted {
   stroke: #0b1020;
 }
 
+/* Alpha naranja, beta verde (como en las losetas). */
+.mini-wormhole.alpha {
+  fill: #e5801f;
+}
+
 .mini-wormhole-text {
   font-weight: 800;
 }
@@ -2456,6 +2461,26 @@ details.card > summary .muted {
 .slice-features .feat.wormhole {
   background: #1f8a4c;
   color: #fff;
+}
+
+.slice-features .feat.wormhole.alpha {
+  background: #e5801f;
+}
+
+.slice-features .feat.tech {
+  min-width: 0;
+  padding: 0;
+  background: none;
+}
+
+.tech-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+
+.tile-info .tech-icon {
+  margin-right: 0.3rem;
 }
 
 .slice-features .feat.anomaly {

@@ -1,5 +1,5 @@
-import { TECH_COLOR_HEX } from '../content';
 import { ANOMALY_LABEL, LegendaryNotes, SystemHex, WORMHOLE_SYMBOL } from './SliceMini';
+import { TechIcon } from './TechIcon';
 import { draftMode, type DraftState, type MapCell } from '../draft';
 import { useI18n } from '../i18n';
 import type { Faction, SystemTile } from '../types';
@@ -134,7 +134,7 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
         <ul>
           {tile.planets.map((p) => (
             <li key={p.name}>
-              {p.tech && <span className="tech-dot" style={{ background: TECH_COLOR_HEX[p.tech] }} />}
+              {p.tech && <TechIcon color={p.tech} size={16} title={t.map.techName[p.tech]} />}
               {p.name} · {p.resources}/{p.influence}
               {p.trait ? ` · ${t.map.trait[p.trait]}` : ''}
               {p.legendary ? ` · ${t.map.legendary}` : ''}

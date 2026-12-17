@@ -415,10 +415,19 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
   // Edición a mano: se toca un sistema y después otro del mismo color para intercambiarlos.
   const used = new Set([...draft.slices.flat(), ...(nucleus ?? [])]);
   const unused = tiles.filter((tile) => !used.has(tile.id));
+  /** Dónde está un sistema: en qué slice, en el centro de Nucleus o sin usar. */
+  const placeOf = (id: number) => {
+    const i = draft.slices.findIndex((ids) => ids.includes(id));
+    return i >= 0 ? `s${i}` : nucleus?.includes(id) ? 'n' : null;
+  };
+  // Entre slices (o con los que no se usan) se cambia azul por azul y rojo por rojo, para no romper la forma;
+  // dentro de una misma slice o del centro sólo se reacomodan, así que vale cualquiera.
   const sameColor = (a: number, b: number) => {
     const x = byId.get(a);
     const y = byId.get(b);
-    return !!x && !!y && isRed(x) === isRed(y);
+    if (!x || !y) return false;
+    const where = placeOf(a);
+    return isRed(x) === isRed(y) || (where !== null && where === placeOf(b));
   };
   const tapTile = (id: number) => {
     if (swapFrom === null || swapFrom === id) return setSwapFrom(swapFrom === id ? null : id);
