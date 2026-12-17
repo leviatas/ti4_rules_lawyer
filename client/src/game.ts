@@ -123,6 +123,8 @@ export interface GameState {
   techs: Record<string, string[]>;
   /** Draft del mapa (ver draft.ts); null si no hay. */
   draft: DraftState | null;
+  /** Cuántos jugadores tiene la partida: para sortear la mesa y armar el draft. */
+  playerCount: number;
 }
 
 const KEY = 'ti4rl.game';
@@ -157,6 +159,7 @@ export const NEW_GAME: GameState = {
   techMode: 'all',
   techs: {},
   draft: null,
+  playerCount: 6,
 };
 
 const ROOM_KEY = 'ti4rl.room';

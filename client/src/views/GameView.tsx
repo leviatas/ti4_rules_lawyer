@@ -55,6 +55,17 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
   // Abierto mientras falten facciones; después se cierra con "Listo" (o tocando el título), no solo.
   const [pickerOpen, setPickerOpen] = useState(table.length < 2);
 
+  /** Sortea la mesa: tantas facciones como jugadores, de las expansiones activas. */
+  const randomTable = async () => {
+    if (table.length && !(await confirm(t.game.randomAsk, t.game.randomOk))) return;
+    const pool = factions.map((f) => f.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    update((g) => ({ factions: pool.slice(0, g.playerCount) }));
+  };
+
   /** Una jugada del turnero: se puede deshacer y, la primera vez, arranca el reloj. */
   const play = (patch: Patch) =>
     update(
@@ -141,6 +152,22 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
             <h2>{t.game.table}</h2>
             <span className="muted">{table.length ? table.map((f) => f.shortName).join(', ') : t.game.pickFactions}</span>
           </summary>
+          <div className="table-setup">
+            <label>
+              <span className="field-label">{t.game.playerCount}</span>
+              <select value={game.playerCount} onChange={(e) => update({ playerCount: Number(e.target.value) })}>
+                {[3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="btn ghost small-btn" disabled={factions.length < game.playerCount} onClick={() => void randomTable()}>
+              🎲 {t.game.randomTable(game.playerCount)}
+            </button>
+          </div>
+          <p className="muted small">{t.game.tableCount(table.length, game.playerCount)}</p>
           <FactionPicker factions={factions} selected={selected} onToggle={onToggleFaction} />
           {table.length > 0 && (
             <div className="picker-done">

@@ -60,7 +60,6 @@ interface Props {
 
 const SETTINGS_KEY = 'ti4rl.draftSettings';
 const MODE_KEY = 'ti4rl.draftMode';
-const PLAYERS_KEY = 'ti4rl.draftPlayers';
 const DRAFTER_KEY = 'ti4rl.drafter';
 export const EVERYONE = '*';
 
@@ -130,7 +129,7 @@ function uniqueNames(names: string[]): string[] {
 
 export function MapView(props: Props) {
   const { draft } = props.game;
-  if (!draft) return <DraftSetup update={props.update} tiles={props.tiles} factions={props.factions} />;
+  if (!draft) return <DraftSetup update={props.update} tiles={props.tiles} factions={props.factions} defaultPlayers={props.game.playerCount} />;
   return <DraftBoard {...props} draft={draft} />;
 }
 
@@ -202,12 +201,10 @@ function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; 
 }
 
 /** Configuración: nombres de los jugadores, tamaño de los pools y parámetros de balance. */
-function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' | 'factions'>) {
+function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'update' | 'tiles' | 'factions'> & { defaultPlayers: number }) {
   const { t } = useI18n();
-  const [playerCount, setPlayerCount] = useState(() => {
-    const n = Number(localStorage.getItem(PLAYERS_KEY));
-    return n >= MIN_PLAYERS && n <= MAX_PLAYERS ? n : MAX_PLAYERS;
-  });
+  // Arranca con la cantidad de jugadores de Partida (el draft llega hasta 6).
+  const [playerCount, setPlayerCount] = useState(() => Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, defaultPlayers)));
   const [allNames, setNames] = useState<string[]>(() => Array.from({ length: MAX_PLAYERS }, () => ''));
   const names = allNames.slice(0, playerCount);
   const [mode, setMode] = useState<DraftMode>(() => (localStorage.getItem(MODE_KEY) === 'nucleus' ? 'nucleus' : 'milty'));
@@ -223,7 +220,7 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
     setPlayerCount(n);
     setSliceCount(n + 1);
     setFactionCount(n + 3);
-    localStorage.setItem(PLAYERS_KEY, String(n));
+    update({ playerCount: n });
   };
 
   const changeSettings = (s: DraftSettings) => {
@@ -335,7 +332,7 @@ function DraftSetup({ update, tiles, factions }: Pick<Props, 'update' | 'tiles' 
   );
 }
 
-function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, share, drafter, setDrafter }: Props & { draft: DraftState }) {
+function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToGame, share, drafter, setDrafter }: Props & { draft: DraftState }) {
   const { t } = useI18n();
   const confirm = useConfirm();
   const [selected, setSelected] = useState<string | null>(null);
@@ -376,11 +373,29 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
   const balanced = spread <= settings.maxSpread && stats.every((s) => sliceProblems(s, settings, mode).length === 0);
   const seatsBalanced = seatSpread <= settings.maxSpread;
 
-  const choose = (kind: DraftKind, value: number | string) =>
+  const pickLabel = (kind: DraftKind, value: number | string) =>
+    kind === 'slice'
+      ? `${t.map.slice} ${SLICE_LETTERS[value as number]}`
+      : kind === 'faction'
+        ? (factionsById.get(value as string)?.name ?? String(value))
+        : kind === 'seat'
+          ? t.map.seat(value as number)
+          : `${t.map.pickPosition}: ${t.map.position(value as number)}`;
+
+  // Cada elección se confirma: no se deshace sola y, en una partida compartida, la ven todos.
+  const choose = async (kind: DraftKind, value: number | string) => {
+    if (!current || !(await confirm(t.map.confirmPick(current.name, pickLabel(kind, value)), t.map.confirmPickOk))) return;
     update((g) => {
       const next = g.draft ? pick(g.draft, kind, value) : null;
       return next ? { draft: next } : {};
     });
+  };
+
+  // Tu facción (la de este dispositivo) es la que eligió tu nombre en el draft.
+  const myFaction = me && me !== EVERYONE ? (draft.players.find((p) => p.name === me)?.faction ?? null) : null;
+  useEffect(() => {
+    if (myFaction && game.me !== myFaction && game.factions.includes(myFaction)) update({ me: myFaction });
+  }, [myFaction, game.me, game.factions, update]);
 
   const owner = (kind: DraftKind, value: number | string) => draft.players.find((p) => p[kind] === value);
   const can = (kind: DraftKind, value: number | string) => myTurn && !!current && current[kind] === null && !owner(kind, value);
@@ -715,7 +730,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
               );
             }
             return (
-              <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => choose('slice', i)}>
+              <button key={i} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('slice', i)} onClick={() => void choose('slice', i)}>
                 {body}
               </button>
             );
@@ -771,7 +786,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                 );
               }
               return (
-                <button key={n} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('seat', n)} onClick={() => choose('seat', n)}>
+                <button key={n} type="button" className={`slice-card${taken ? ' taken' : ''}`} disabled={!can('seat', n)} onClick={() => void choose('seat', n)}>
                   {body}
                 </button>
               );
@@ -794,7 +809,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
                 style={f ? ({ '--faction': f.color } as CSSProperties) : undefined}
                 disabled={!can('faction', id)}
                 title={f?.name}
-                onClick={() => choose('faction', id)}
+                onClick={() => void choose('faction', id)}
               >
                 <span className="dot" />
                 {f?.shortName ?? id}
@@ -811,7 +826,7 @@ function DraftBoard({ draft, update, tiles, allTiles, allFactions, onGoToGame, s
           {seats.map((n) => {
             const taken = owner('position', n);
             return (
-              <button key={n} type="button" className={`chip${taken ? ' active' : ''}`} disabled={!can('position', n)} onClick={() => choose('position', n)}>
+              <button key={n} type="button" className={`chip${taken ? ' active' : ''}`} disabled={!can('position', n)} onClick={() => void choose('position', n)}>
                 {t.map.position(n)}
                 {taken ? ` · ${taken.name}` : ''}
               </button>
