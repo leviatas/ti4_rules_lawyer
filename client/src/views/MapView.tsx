@@ -104,6 +104,14 @@ export function useDraftTurnAlert(myTurn: boolean, picks: number, title: string,
   }, [myTurn, picks, title, body]);
 }
 
+const isDefault = (s: DraftSettings) => JSON.stringify(withSettings(s)) === JSON.stringify(withSettings());
+
+/** Guarda los parámetros de este dispositivo; si son los de por defecto no guarda nada, así le llegan los defaults nuevos. */
+function saveSettings(s: DraftSettings) {
+  if (isDefault(s)) localStorage.removeItem(SETTINGS_KEY);
+  else localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
 function loadSettings(): DraftSettings {
   try {
     return withSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null'));
@@ -207,6 +215,9 @@ function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; 
         <NumField label={t.map.weightTech} value={settings.tech} onChange={(v) => set({ tech: v ?? 0 })} />
         <NumField label={t.map.weightStation} value={settings.station} onChange={(v) => set({ station: v ?? 0 })} />
       </div>
+      <button type="button" className="btn ghost small-btn" disabled={isDefault(settings)} onClick={() => onChange(withSettings())}>
+        ↺ {t.map.resetSettings}
+      </button>
     </div>
   );
 }
@@ -237,7 +248,7 @@ function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'up
 
   const changeSettings = (s: DraftSettings) => {
     setSettings(s);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    saveSettings(s);
   };
 
   const start = () => {
@@ -445,7 +456,7 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
   };
 
   const regenerate = (s: DraftSettings) => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    saveSettings(s);
     const count = draft.slices.length;
     const { slices, nucleus: center } = generate(mode, tiles, count, s, draft.players.length);
     update((g) =>
