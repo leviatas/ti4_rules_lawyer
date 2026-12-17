@@ -44,7 +44,8 @@ const ANOMALY_SHORT: Record<Anomaly, string> = {
 function planetSpots(n: number): [number, number, number][] {
   if (n <= 1) return [[0, -2, 17]];
   if (n === 2) return [[-17, -4, 14], [17, -4, 14]];
-  return [[-17, -13, 12], [17, -13, 12], [0, 13, 12]];
+  // Dos arriba y uno abajo, con lugar para el nombre debajo de cada uno.
+  return [[-18, -15, 11], [18, -15, 11], [0, 20, 11]];
 }
 
 export interface MiniCell {
@@ -198,7 +199,7 @@ export function SystemHex({
         {tile.id}
       </text>
       {tile.planets.map((p, j) => (
-        <PlanetDot key={p.name} p={p} x={x + spots[j][0]} y={y + spots[j][1]} r={spots[j][2]} showName={tile.planets.length < 3} nameWidth={tile.planets.length > 1 ? 27 : 60} />
+        <PlanetDot key={p.name} p={p} x={x + spots[j][0]} y={y + spots[j][1]} r={spots[j][2]} showName nameWidth={tile.planets.length === 1 ? 60 : tile.planets.length === 3 && j === 2 ? 44 : 27} />
       ))}
       {tile.wormhole && (
         <g>
