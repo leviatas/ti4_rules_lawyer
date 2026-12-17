@@ -67,9 +67,32 @@ export interface DraftState {
   mode?: DraftMode;
   /** Nucleus: los sistemas del centro, en orden: los pegados a Mecatol del asiento 1 al 6 y después los equidistantes. */
   nucleus?: number[];
+  /** Seed con el que se sorteó: con la misma configuración arma exactamente el mismo draft. */
+  seed?: number;
+  /** Se cambiaron las slices a mano o se volvieron a sortear: el seed ya no reproduce lo que hay. */
+  seedEdited?: boolean;
 }
 
 export const draftMode = (d: DraftState): DraftMode => d.mode ?? 'milty';
+
+export const MAX_SEED = 999999;
+
+/** Un seed al azar, de 1 a 999999. */
+export function randomSeed(): number {
+  return 1 + Math.floor(Math.random() * MAX_SEED);
+}
+
+/** Generador de números al azar a partir de un seed (mulberry32): el mismo seed da siempre la misma secuencia. */
+export function seededRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /** Rondas del draft: una por cada cosa que elige cada jugador. */
 export const draftRounds = (d: DraftState): number => (draftMode(d) === 'nucleus' ? 4 : 3);

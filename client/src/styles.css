@@ -2706,3 +2706,24 @@ details.card > summary .muted {
 .chip.active .dot.faction-icon {
   opacity: 1;
 }
+
+.draft-seed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 10rem;
+  margin-top: 0.75rem;
+}
+
+.draft-seed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.seed-number {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
