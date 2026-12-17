@@ -137,6 +137,7 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
               {p.tech && <TechIcon color={p.tech} size={16} title={t.map.techName[p.tech]} />}
               {p.name} · {p.resources}/{p.influence}
               {p.trait ? ` · ${t.map.trait[p.trait]}` : ''}
+              {p.trait2 ? ` + ${t.map.trait[p.trait2]}` : ''}
               {p.legendary ? ` · ${t.map.legendary}` : ''}
               {p.station ? ` · ${t.map.station}` : ''}
             </li>
@@ -145,7 +146,10 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
       ) : (
         <p className="muted small">{t.map.noPlanets}</p>
       )}
-      <LegendaryNotes names={tile.planets.filter((p) => p.legendary).map((p) => p.name)} />
+      <LegendaryNotes
+        names={tile.planets.filter((p) => p.legendary).map((p) => p.name)}
+        scar={tile.anomaly === 'entropic-scar' || tile.anomaly2 === 'entropic-scar'}
+      />
     </div>
   );
 }

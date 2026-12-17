@@ -727,7 +727,7 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
                 </span>
                 <SliceMini label={`${t.map.slice} ${SLICE_LETTERS[i]}`} cells={sliceCells(ids)} onTile={editing && !started ? tapTile : undefined} />
                 <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} stations={s.stations} />
-                <LegendaryNotes names={s.legendaryNames} />
+                <LegendaryNotes names={s.legendaryNames} scar={s.anomalies.includes('entropic-scar')} />
                 {problems.length > 0 && <span className="slice-problems">{problems.map((p) => t.map.problem[p]).join(' · ')}</span>}
               </>
             );
@@ -784,7 +784,7 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
                   </span>
                   <SliceMini label={t.map.seat(n)} cells={seatCells(ids)} onTile={editing && !started ? tapTile : undefined} />
                   <SliceFeatures techs={s.techs} wormholes={s.wormholes} legendary={s.legendary} anomalies={s.anomalies} stations={s.stations} />
-                  <LegendaryNotes names={s.legendaryNames} />
+                  <LegendaryNotes names={s.legendaryNames} scar={s.anomalies.includes('entropic-scar')} />
                 </>
               );
               if (editing && !started) {

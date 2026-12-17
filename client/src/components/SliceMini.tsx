@@ -62,14 +62,23 @@ function PlanetDot({ p, x, y, r, showName, nameWidth }: { p: Planet; x: number; 
   return (
     <g>
       {p.station && <ellipse cx={x} cy={y} rx={r + 6} ry={r * 0.5} className="mini-station-ring" transform={`rotate(-20 ${x} ${y})`} />}
-      <circle
-        cx={x}
-        cy={y}
-        r={r}
-        fill={p.station ? '#6b7280' : p.trait ? TRAIT_FILL[p.trait] : '#555c70'}
-        stroke={p.legendary ? '#f5c542' : '#0b1020'}
-        strokeWidth={p.legendary ? 2.5 : 1.5}
-      />
+      {p.trait && p.trait2 && !p.station ? (
+        <>
+          {/* Dos traits: mitad y mitad, como en la loseta. */}
+          <path d={`M${x} ${y - r} A${r} ${r} 0 0 0 ${x} ${y + r} Z`} fill={TRAIT_FILL[p.trait]} />
+          <path d={`M${x} ${y - r} A${r} ${r} 0 0 1 ${x} ${y + r} Z`} fill={TRAIT_FILL[p.trait2]} />
+          <circle cx={x} cy={y} r={r} fill="none" stroke={p.legendary ? '#f5c542' : '#0b1020'} strokeWidth={p.legendary ? 2.5 : 1.5} />
+        </>
+      ) : (
+        <circle
+          cx={x}
+          cy={y}
+          r={r}
+          fill={p.station ? '#6b7280' : p.trait ? TRAIT_FILL[p.trait] : '#555c70'}
+          stroke={p.legendary ? '#f5c542' : '#0b1020'}
+          strokeWidth={p.legendary ? 2.5 : 1.5}
+        />
+      )}
       <text x={x} y={y + 4.5} className="mini-ri" style={{ fontSize: r > 15 ? 14 : 12 }}>
         <tspan className="mini-r">{p.resources}</tspan>
         <tspan className="mini-i" dx={3}>
@@ -319,12 +328,19 @@ export function OptimalBadges({ r, i, flex }: { r: number; i: number; flex: numb
   );
 }
 
-/** Las habilidades de los planetas legendary de una slice. */
-export function LegendaryNotes({ names }: { names: string[] }) {
+/** Las habilidades de los planetas legendary de una slice y, si hay, qué hace una entropic scar. */
+export function LegendaryNotes({ names, scar = false }: { names: string[]; scar?: boolean }) {
   const { t } = useI18n();
-  if (!names.length) return null;
+  if (!names.length && !scar) return null;
   return (
     <span className="legendary-notes">
+      {scar && (
+        <span>
+          <strong>{t.map.scarNote.title}</strong>
+          {' · '}
+          {t.map.scarNote.text}
+        </span>
+      )}
       {names.map((name) => {
         const a = t.map.legendaryAbility[name];
         return (

@@ -114,6 +114,8 @@ export interface Planet {
   resources: number;
   influence: number;
   trait?: PlanetTrait;
+  /** Segundo trait (algunos planetas de Thunder's Edge tienen dos). */
+  trait2?: PlanetTrait;
   /** Especialidad tecnológica. */
   tech?: TechColor;
   legendary?: boolean;
