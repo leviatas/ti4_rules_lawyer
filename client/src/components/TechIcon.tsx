@@ -2,7 +2,8 @@ import type { TechColor } from '../types';
 
 // Íconos de las especialidades tecnológicas, dibujados a mano en SVG (no son
 // los del juego): biotic = racimo verde, propulsion = chevrones azules,
-// cybernetic = triángulo amarillo con un ojo, warfare = escudo rojo.
+// cybernetic = triángulo amarillo con un ojo, warfare = óvalo rojo con dos
+// puntas arriba.
 // Coordenadas en una caja de 20×20.
 
 const DARK = '#0b1020';
@@ -33,9 +34,11 @@ function Glyph({ color }: { color: TechColor }) {
       );
     case 'warfare':
       return (
-        <g stroke="#5e0f0d" strokeWidth={1.2} strokeLinejoin="round">
-          <path d="M3 2.5 H17 V9.5 Q17 15.5 10 18.5 Q3 15.5 3 9.5 Z" fill="#e0352f" />
-          <path d="M7 6 H13 V10 Q13 13 10 14.5 Q7 13 7 10 Z" fill="#9c1d19" />
+        <g stroke="#5e0f0d" strokeWidth={1.1} strokeLinejoin="round">
+          <ellipse cx={10} cy={12.6} rx={6.6} ry={6.9} fill="#d93a3a" />
+          <path d="M10 8.2 L7.4 14.5 H12.6 Z" fill="#8f1717" />
+          <path d="M9.3 1 V9.4 L2.2 5.2 Z" fill="#ff6b6b" />
+          <path d="M10.7 1 V9.4 L17.8 5.2 Z" fill="#ff6b6b" />
         </g>
       );
   }
