@@ -12,6 +12,7 @@ import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import { SeatsEditor } from '../components/turn/SeatsEditor';
 import { StatusPanel } from '../components/turn/StatusPanel';
 import { StrategyPanel } from '../components/turn/StrategyPanel';
+import { LeaderTracker } from '../components/turn/LeaderTracker';
 import { TechTracker } from '../components/turn/TechTracker';
 import { TurnOptions } from '../components/turn/TurnOptions';
 import { OPTIONAL_EXPANSIONS } from '../content';
@@ -357,6 +358,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
       )}
 
       {fullTable.length > 0 && <TechTracker game={game} update={update} players={seatedFull} techs={techs} />}
+      {fullTable.length > 0 && <LeaderTracker game={game} update={update} players={seatedFull} />}
 
       <TurnOptions game={game} update={update} />
 

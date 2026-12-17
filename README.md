@@ -11,6 +11,7 @@ La idea es armar un reglamento "vivo" con las interacciones de cada raza. Vos le
 - Cada efecto (habilidad, tecnología, nave insignia, mech, agente, comandante, héroe o pagaré) dice además quién lo usa en una acción táctica (`roles`: `actor` = quien activa, `defender` = el atacado, `others` = terceros; por defecto actor y defensor). Si en un paso puntual cambia, se pisa con `stepRoles`. En los pagarés, el rol es el de quien lo tiene. Comandantes y héroes llevan su condición de desbloqueo (`unlock`).
 - La app tiene cuatro pestañas (abajo en el celular, arriba en escritorio):
   - **Partida**: facciones de la mesa, la tuya y el speaker; ronda y fase; qué efectos de la mesa se disparan en la fase actual; puntos de victoria. Se guarda en el dispositivo (localStorage), sin login.
+  - **Commanders y heroes**: en Partida se marca cuándo cada jugador desbloquea su commander y su hero (y cuándo se purga el hero); sus efectos sólo aparecen en el reglamento, las fases y el asistente mientras están activos. También se pueden dejar todos en juego.
   - **Technologies**: a cada jugador se le asignan las technologies genéricas que consigue (con la fase donde se disparan) y sus efectos aparecen en las fases y el asistente. Las de facción y los breakthroughs se toman todos en juego o se van asignando a medida que se consiguen.
   - **Turnero de mesa** (pensado para un solo dispositivo en el centro de la mesa), dentro de Partida:
     - Lugares en orden horario con color por jugador y speaker al azar.

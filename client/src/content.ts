@@ -90,9 +90,23 @@ export function techAsAbility(tech: Technology): FactionAbility {
  * technologies de facción y el breakthrough sólo cuentan si el jugador ya los
  * tiene; las technologies genéricas que tenga se suman como efectos propios.
  */
+/** Commanders y heroes: se desbloquean durante la partida (y el hero se purga al usarse). */
+export function isLeader(ability: FactionAbility): boolean {
+  return ability.kind === 'commander' || ability.kind === 'hero';
+}
+
+/** Si un commander o hero cuenta para las reglas según lo que se marcó en Partida. */
+export function leaderActive(ability: FactionAbility, factionId: string, game: GameState): boolean {
+  const state = game.leaders[factionId]?.[ability.id];
+  if (state === 'purged') return false;
+  return game.leaderMode === 'all' || state === 'unlocked';
+}
+
 export function inPlay(faction: Faction, game: GameState, techs: Map<string, Technology>): Faction {
   const owned = game.techs[faction.id] ?? [];
-  const own = faction.abilities.filter((a) => game.techMode === 'all' || !isGained(a) || owned.includes(a.id));
+  const own = faction.abilities.filter(
+    (a) => (game.techMode === 'all' || !isGained(a) || owned.includes(a.id)) && (!isLeader(a) || leaderActive(a, faction.id, game)),
+  );
   const generic = owned.flatMap((id) => {
     const tech = techs.get(id);
     return tech ? [techAsAbility(tech)] : [];
