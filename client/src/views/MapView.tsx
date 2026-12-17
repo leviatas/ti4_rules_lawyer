@@ -41,8 +41,9 @@ import {
 } from '../draft';
 import type { GameState, Update } from '../game';
 import { useI18n } from '../i18n';
-import type { Anomaly, Faction, SystemTile } from '../types';
+import type { Anomaly, Faction, SystemTile, TwilightContent } from '../types';
 import { FactionIcon } from '../components/TechIcon';
+import { TwilightBoard, TwilightSetup } from './TwilightDraft';
 
 interface Props {
   game: GameState;
@@ -55,6 +56,8 @@ interface Props {
   factions: Faction[];
   /** Todas las facciones (para mostrar las de un draft aunque después se apague su expansión). */
   allFactions: Faction[];
+  /** Lo de Twilight's Fall (null mientras carga). */
+  twilight: TwilightContent | null;
   onGoToGame: () => void;
   share: ShareProps;
   /** Quién es este dispositivo en el draft (nombre, '*' = elige por todos, null = sin elegir). */
@@ -139,10 +142,50 @@ function uniqueNames(names: string[]): string[] {
   });
 }
 
+type SetupMode = DraftMode | 'twilight';
+
+function loadMode(): SetupMode {
+  const m = localStorage.getItem(MODE_KEY);
+  return m === 'nucleus' || m === 'twilight' ? m : 'milty';
+}
+
 export function MapView(props: Props) {
-  const { draft } = props.game;
-  if (!draft) return <DraftSetup update={props.update} tiles={props.tiles} factions={props.factions} defaultPlayers={props.game.playerCount} />;
-  return <DraftBoard {...props} draft={draft} />;
+  const { t } = useI18n();
+  const { draft, twilight } = props.game;
+  const [mode, setMode] = useState<SetupMode>(loadMode);
+  if (twilight) return <TwilightBoard {...props} draft={twilight} content={props.twilight} />;
+  if (draft) return <DraftBoard {...props} draft={draft} />;
+  const chips = (
+    <div className="chips" role="radiogroup" aria-label={t.map.mode}>
+      {(['milty', 'nucleus', 'twilight'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={mode === m}
+          className={`chip${mode === m ? ' active' : ''}`}
+          onClick={() => {
+            setMode(m);
+            localStorage.setItem(MODE_KEY, m);
+          }}
+        >
+          {t.map.modeName[m]}
+        </button>
+      ))}
+    </div>
+  );
+  if (mode === 'twilight')
+    return (
+      <TwilightSetup
+        update={props.update}
+        tiles={props.tiles}
+        factions={props.factions}
+        content={props.twilight}
+        defaultPlayers={props.game.playerCount}
+        modeChips={chips}
+      />
+    );
+  return <DraftSetup update={props.update} tiles={props.tiles} factions={props.factions} defaultPlayers={props.game.playerCount} mode={mode} modeChips={chips} />;
 }
 
 /** Un número con decimales; vacío = sin límite (si se permite). */
@@ -223,13 +266,19 @@ function SettingsForm({ settings, onChange, tiles }: { settings: DraftSettings; 
 }
 
 /** Configuración: nombres de los jugadores, tamaño de los pools y parámetros de balance. */
-function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'update' | 'tiles' | 'factions'> & { defaultPlayers: number }) {
+function DraftSetup({
+  update,
+  tiles,
+  factions,
+  defaultPlayers,
+  mode,
+  modeChips,
+}: Pick<Props, 'update' | 'tiles' | 'factions'> & { defaultPlayers: number; mode: DraftMode; modeChips: ReactNode }) {
   const { t } = useI18n();
   // Arranca con la cantidad de jugadores de Partida (el draft llega hasta 6).
   const [playerCount, setPlayerCount] = useState(() => Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, defaultPlayers)));
   const [allNames, setNames] = useState<string[]>(() => Array.from({ length: MAX_PLAYERS }, () => ''));
   const names = allNames.slice(0, playerCount);
-  const [mode, setMode] = useState<DraftMode>(() => (localStorage.getItem(MODE_KEY) === 'nucleus' ? 'nucleus' : 'milty'));
   const most = maxSlices(tiles, mode);
   const [wantedSlices, setSliceCount] = useState(playerCount + 1);
   const sliceCount = Math.max(Math.min(playerCount, most), Math.min(wantedSlices, most));
@@ -277,23 +326,7 @@ function DraftSetup({ update, tiles, factions, defaultPlayers }: Pick<Props, 'up
     <div className="view map">
       <section className="card">
         <h2>{t.map.title}</h2>
-        <div className="chips" role="radiogroup" aria-label={t.map.mode}>
-          {(['milty', 'nucleus'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              className={`chip${mode === m ? ' active' : ''}`}
-              onClick={() => {
-                setMode(m);
-                localStorage.setItem(MODE_KEY, m);
-              }}
-            >
-              {t.map.modeName[m]}
-            </button>
-          ))}
-        </div>
+        {modeChips}
         <p className="muted">{mode === 'nucleus' ? t.map.introNucleus : t.map.intro}</p>
 
         <label className="draft-player-count">
@@ -662,7 +695,8 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
       <section className="card">
         <MapBoard
           cells={cells}
-          draft={draft}
+          players={draft.players}
+          seatLabels={nucleus !== null}
           factionsById={factionsById}
           selected={editing && !started ? null : selected}
           onSelect={(key) => {

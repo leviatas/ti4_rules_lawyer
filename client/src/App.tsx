@@ -5,11 +5,12 @@ import { useGame } from './game';
 import { LANGS, useI18n, type Lang } from './i18n';
 import { buildInteractions, flashTo, readInvite, stepIndex, writeUrl } from './lib';
 import { activeExpansions, factionsFor, hasExpansion, inPlay, rulesFor, techsFor } from './content';
-import type { Faction, RuleChapter, SystemTile, Technology } from './types';
+import type { Faction, RuleChapter, SystemTile, Technology, TwilightContent } from './types';
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
 import { GameView } from './views/GameView';
 import { MapView, isMyDraftTurn, useDraftTurnAlert, useDrafter } from './views/MapView';
+import { isMyTfTurn } from './views/TwilightDraft';
 import type { ShareProps } from './components/turn/SharePanel';
 import { RulesView } from './views/RulesView';
 
@@ -29,12 +30,14 @@ export default function App() {
   const [factions, setFactions] = useState<Faction[] | null>(null);
   const [technologies, setTechnologies] = useState<Technology[]>([]);
   const [tiles, setTiles] = useState<SystemTile[]>([]);
+  const [twilight, setTwilight] = useState<TwilightContent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('game');
   const { game, update, undo, canUndo, clearUndo, room, create, join, leave } = useGame();
   const [drafter, setDrafter] = useDrafter();
-  const myDraftTurn = isMyDraftTurn(game.draft, drafter);
-  useDraftTurnAlert(myDraftTurn, game.draft?.picks.length ?? 0, t.map.yourTurn, t.map.notifyBody);
+  const myDraftTurn = isMyDraftTurn(game.draft, drafter) || isMyTfTurn(game.twilight, drafter);
+  const draftMoves = (game.draft?.picks.length ?? 0) + (game.twilight ? game.twilight.picks.length + game.twilight.placements.length : 0);
+  useDraftTurnAlert(myDraftTurn, draftMoves, t.map.yourTurn, t.map.notifyBody);
   const selected = game.factions;
   // Invitación a una partida compartida que llegó por link (?p=…), hasta que se acepte o se descarte.
   const [invite, setInvite] = useState<string | null>(readInvite);
@@ -65,12 +68,13 @@ export default function App() {
   // Al cambiar de idioma se vuelve a pedir el contenido; mientras tanto queda el anterior.
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.rules(lang), api.factions(lang), api.technologies(lang)])
-      .then(([r, f, tech]) => {
+    Promise.all([api.rules(lang), api.factions(lang), api.technologies(lang), api.twilight(lang)])
+      .then(([r, f, tech, tf]) => {
         if (cancelled) return;
         setRules(r);
         setFactions(f);
         setTechnologies(tech);
+        setTwilight(tf);
         setError(null);
       })
       .catch((e: unknown) => {
@@ -214,6 +218,7 @@ export default function App() {
             allTiles={tiles}
             factions={available}
             allFactions={factions}
+            twilight={twilight}
             onGoToGame={() => setTab('game')}
             share={share}
             drafter={drafter}

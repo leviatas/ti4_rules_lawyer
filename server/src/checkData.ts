@@ -2,6 +2,7 @@ import { factions } from './data/factions.js';
 import { rules } from './data/rules.js';
 import { technologies } from './data/technologies.js';
 import { tiles } from './data/tiles.js';
+import { twilight } from './data/twilight.js';
 import { LANGS, validateTranslations } from './i18n/index.js';
 
 const VALID_ROLES = new Set(['actor', 'defender', 'others']);
@@ -76,6 +77,20 @@ export function validateData(): string[] {
   const red = base.filter((t) => t.anomaly || !t.planets.length).length;
   if (red < 12 || base.length - red < 18) errors.push(`El juego base no alcanza para 6 slices (${base.length - red} azules, ${red} rojos)`);
 
+  // Twilight's Fall: ids únicos y facciones que existan.
+  const tfIds = new Set<string>();
+  const tfItems = [...twilight.abilities, ...twilight.genomes, ...twilight.units, ...twilight.kings];
+  for (const item of tfItems) {
+    if (tfIds.has(item.id)) errors.push(`Twilight's Fall: id duplicado ${item.id}`);
+    tfIds.add(item.id);
+  }
+  for (const item of [...twilight.abilities, ...twilight.genomes, ...twilight.units, ...twilight.homes.map((h) => ({ id: h.faction, faction: h.faction }))]) {
+    if (item.faction && !factionIds.has(item.faction)) errors.push(`Twilight's Fall: ${item.id} apunta a una facción que no existe (${item.faction})`);
+  }
+  for (const faction of factions) {
+    if (!twilight.homes.some((h) => h.faction === faction.id)) errors.push(`Twilight's Fall: falta el home system de ${faction.id}`);
+  }
+
   errors.push(...validateTranslations());
   return errors;
 }
@@ -88,6 +103,6 @@ if (process.argv[1]?.match(/checkData\.(ts|js)$/)) {
     process.exit(1);
   }
   console.log(
-    `OK: ${rules.length} capítulos, ${factions.length} facciones, ${technologies.length} technologies, ${tiles.length} sistemas, idiomas: ${LANGS.join(', ')}.`,
+    `OK: ${rules.length} capítulos, ${factions.length} facciones, ${technologies.length} technologies, ${tiles.length} sistemas, Twilight's Fall (${twilight.abilities.length} abilities, ${twilight.genomes.length} genomes, ${twilight.units.length} units, ${twilight.kings.length} kings), idiomas: ${LANGS.join(', ')}.`,
   );
 }

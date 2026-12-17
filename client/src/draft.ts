@@ -587,7 +587,9 @@ export type MapCell =
   /** Asiento libre: en Milty, el lugar en el orden de speaker; en Nucleus, el asiento. */
   | { kind: 'open'; position: number }
   /** Lugar sin jugador (menos de 6): va con hyperlanes. */
-  | { kind: 'hyperlane' };
+  | { kind: 'hyperlane' }
+  /** Twilight's Fall: lugar todavía vacío (`available`: se puede poner un sistema ahora). */
+  | { kind: 'empty'; available: boolean };
 
 function neighbors(h: Hex): string[] {
   return DIRS.map((d) => hexKey(add(h, d)));

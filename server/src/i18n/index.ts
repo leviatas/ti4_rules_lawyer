@@ -1,14 +1,17 @@
 import { HERO_UNLOCK, factions } from '../data/factions.js';
 import { rules } from '../data/rules.js';
 import { technologies } from '../data/technologies.js';
-import type { Faction, RuleChapter, Technology } from '../types.js';
+import { twilight } from '../data/twilight.js';
+import type { Faction, RuleChapter, Technology, TwilightContent } from '../types.js';
+import { enTwilight } from './en.twilight.js';
+import { itTwilight } from './it.twilight.js';
 import { enFactions } from './en.factions.js';
 import { enRules } from './en.rules.js';
 import { itFactions } from './it.factions.js';
 import { enTechs } from './en.techs.js';
 import { itRules } from './it.rules.js';
 import { itTechs } from './it.techs.js';
-import type { FactionsTranslation, RulesTranslation, TechsTranslation } from './types.js';
+import type { FactionsTranslation, RulesTranslation, TechsTranslation, TwilightTranslation } from './types.js';
 
 // Idiomas del contenido. El castellano es la base; para sumar uno nuevo, crear
 // <lang>.rules.ts, <lang>.factions.ts y <lang>.techs.ts, agregarlo acá y en client/src/i18n.ts.
@@ -17,11 +20,11 @@ export const LANGS = ['es', 'en', 'it'] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = 'es';
 
-type Translation = { rules: RulesTranslation; factions: FactionsTranslation; techs: TechsTranslation };
+type Translation = { rules: RulesTranslation; factions: FactionsTranslation; techs: TechsTranslation; twilight: TwilightTranslation };
 
 const TRANSLATIONS: Record<Exclude<Lang, 'es'>, Translation> = {
-  en: { rules: enRules, factions: enFactions, techs: enTechs },
-  it: { rules: itRules, factions: itFactions, techs: itTechs },
+  en: { rules: enRules, factions: enFactions, techs: enTechs, twilight: enTwilight },
+  it: { rules: itRules, factions: itFactions, techs: itTechs, twilight: itTwilight },
 };
 
 export function parseLang(value: unknown): Lang {
@@ -80,16 +83,35 @@ function translateTechs(t: TechsTranslation): Technology[] {
   });
 }
 
-type Content = { rules: RuleChapter[]; factions: Faction[]; technologies: Technology[] };
+function translateTwilight(t: TwilightTranslation): TwilightContent {
+  return {
+    ...twilight,
+    abilities: twilight.abilities.map((a) => ({ ...a, text: t.abilities[a.id] ?? a.text })),
+    genomes: twilight.genomes.map((g) => ({ ...g, text: t.genomes[g.id] ?? g.text })),
+    units: twilight.units.map((u) => ({ ...u, text: t.units[u.id] ?? u.text })),
+    kings: twilight.kings.map((k) => ({
+      ...k,
+      flagship: { ...k.flagship, text: t.kings[k.id]?.flagship ?? k.flagship.text },
+      mech: { ...k.mech, text: t.kings[k.id]?.mech ?? k.mech.text },
+    })),
+  };
+}
+
+type Content = { rules: RuleChapter[]; factions: Faction[]; technologies: Technology[]; twilight: TwilightContent };
 
 // Se arma una vez por idioma al arrancar: el contenido es estático.
 const content = new Map<Lang, Content>([
-  ['es', { rules, factions, technologies }],
+  ['es', { rules, factions, technologies, twilight }],
   ...Object.entries(TRANSLATIONS).map(
     ([lang, t]) =>
       [
         lang as Lang,
-        { rules: translateRules(t.rules), factions: translateFactions(t.factions), technologies: translateTechs(t.techs) },
+        {
+          rules: translateRules(t.rules),
+          factions: translateFactions(t.factions),
+          technologies: translateTechs(t.techs),
+          twilight: translateTwilight(t.twilight),
+        },
       ] as const,
   ),
 ]);
@@ -152,6 +174,18 @@ export function validateTranslations(): string[] {
       for (const ref of Object.keys(tech.notes ?? {})) if (!tt.notes?.[ref]) errors.push(`[${lang}] ${id} no tiene la nota de ${ref}`);
     }
     for (const id of Object.keys(t.techs)) if (!techs.has(id)) errors.push(`[${lang}] technology de más: ${id}`);
+
+    const groups = [
+      ['ability', twilight.abilities, t.twilight.abilities],
+      ['genome', twilight.genomes, t.twilight.genomes],
+      ['unit', twilight.units, t.twilight.units],
+      ['king', twilight.kings, t.twilight.kings],
+    ] as const;
+    for (const [kind, list, tr] of groups) {
+      const ids = new Set(list.map((x) => x.id));
+      for (const id of ids) if (!tr[id]) errors.push(`[${lang}] Twilight's Fall: falta ${kind} ${id}`);
+      for (const id of Object.keys(tr)) if (!ids.has(id)) errors.push(`[${lang}] Twilight's Fall: ${kind} de más ${id}`);
+    }
   }
   return errors;
 }
