@@ -90,8 +90,9 @@ export const tiles: SystemTile[] = [
   // ───────────────────────── Thunder's Edge ─────────────────────────
   // Incompleto y A VERIFICAR contra las losetas: cargado sin tenerlas a mano
   // (capturas de otras herramientas de draft y wikis). Faltan, entre otros,
-  // 98, 107, 110, 112, The Fracture y las hyperlanes. Las space stations van como planetas con 'S'.
+  // 107, 110, 112, The Fracture y las hyperlanes. Las space stations van como planetas con 'S'.
   { id: 97, expansion: 'te', planets: [p('Faunus', 1, 3, 'IGL')] },
+  { id: 98, expansion: 'te', planets: [p('Garbozia', 2, 1, 'HL')] },
   { id: 99, expansion: 'te', planets: [p('Emelpar', 0, 2, 'CL')] },
   { id: 100, expansion: 'te', planets: [p('Tempesta', 1, 1, 'HBL')] },
   { id: 101, expansion: 'te', planets: [p('Olergodt', 2, 1, 'CH')] },

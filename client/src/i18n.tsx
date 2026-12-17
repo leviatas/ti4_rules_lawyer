@@ -185,6 +185,7 @@ const es = {
       text: 'Es una anomaly. Las unidades que están adentro no pueden usar sus unit abilities (Production, Sustain Damage, Space Cannon, Anti-Fighter Barrage…) y nadie puede usarlas contra ellas; las habilidades escritas en cartas sí funcionan. Al empezar la status phase, si tenés ships en una scar, podés gastar un token de tu strategy pool para ganar una de tus faction technologies, sin cumplir los prerequisitos (una por scar). Si un wormhole tuviera que ir a una scar, se descarta.',
     },
     legendaryAbility: {
+      Garbozia: { card: "Dok 'N Pic's Salvage Yard", text: 'cuando pasás, podés agotarla para poner boca arriba sobre la carta 1 action card del descarte; las que estén ahí las podés purgar para jugarlas como si las tuvieras en la mano.' },
       Primor: { card: 'The Atrament', text: 'al final de tu turno, agotala para poner hasta 2 infantry de tus reinforcements en un planeta que controles.' },
       "Hope's End": { card: 'Imperial Arms Vault', text: 'al final de tu turno, agotala para poner 1 mech de tus reinforcements en un planeta que controles, o robar 1 action card.' },
       Emelpar: { card: 'The Acropolis', text: 'al final de tu turno, agotala para preparar (ready) otro componente que no sea una strategy card.' },
@@ -551,6 +552,7 @@ const en: Messages = {
       text: "It's an anomaly. Units inside can't use their unit abilities (Production, Sustain Damage, Space Cannon, Anti-Fighter Barrage…) and nobody can use them against those units; abilities written on cards still work. At the start of the status phase, if you have ships in a scar, you may spend a token from your strategy pool to gain one of your faction technologies, ignoring prerequisites (one per scar). A wormhole that would be placed in a scar is discarded instead.",
     },
     legendaryAbility: {
+      Garbozia: { card: "Dok 'N Pic's Salvage Yard", text: 'when you pass, you may exhaust it to place 1 action card from the discard pile faceup on this card; you may purge cards on it to play them as if they were in your hand.' },
       Primor: { card: 'The Atrament', text: 'at the end of your turn, exhaust it to place up to 2 infantry from your reinforcements on a planet you control.' },
       "Hope's End": { card: 'Imperial Arms Vault', text: 'at the end of your turn, exhaust it to place 1 mech from your reinforcements on a planet you control, or draw 1 action card.' },
       Emelpar: { card: 'The Acropolis', text: 'at the end of your turn, exhaust it to ready another component that is not a strategy card.' },
@@ -915,6 +917,7 @@ const it: Messages = {
       text: "È un'anomaly. Le unità al suo interno non possono usare le loro unit abilities (Production, Sustain Damage, Space Cannon, Anti-Fighter Barrage…) e nessuno può usarle contro di loro; le abilità scritte sulle carte funzionano lo stesso. All'inizio della status phase, se hai ships in una scar, puoi spendere un token dalla tua strategy pool per ottenere una delle tue faction technologies, ignorando i prerequisiti (una per scar). Un wormhole che andrebbe in una scar viene scartato.",
     },
     legendaryAbility: {
+      Garbozia: { card: "Dok 'N Pic's Salvage Yard", text: 'quando passi, puoi esaurirla per mettere a faccia in su su questa carta 1 action card dagli scarti; puoi purgare le carte che ci sono sopra per giocarle come se fossero nella tua mano.' },
       Primor: { card: 'The Atrament', text: 'alla fine del tuo turno, esaurila per piazzare fino a 2 infantry dai tuoi reinforcements su un pianeta che controlli.' },
       "Hope's End": { card: 'Imperial Arms Vault', text: 'alla fine del tuo turno, esaurila per piazzare 1 mech dai tuoi reinforcements su un pianeta che controlli, oppure pescare 1 action card.' },
       Emelpar: { card: 'The Acropolis', text: 'alla fine del tuo turno, esaurila per preparare (ready) un altro componente che non sia una strategy card.' },
