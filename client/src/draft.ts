@@ -131,7 +131,7 @@ export const DEFAULT_SETTINGS: DraftSettings = {
   minValue: null,
   maxValue: null,
   // Lo que vale cada planeta legendary por su habilidad.
-  legendary: { Primor: 1, "Hope's End": 2, Faunus: 1, Emelpar: 2.5, Tempesta: 1, Industrex: 2 },
+  legendary: { Primor: 1, "Hope's End": 2, Faunus: 1, Emelpar: 2.5, Tempesta: 1, Industrex: 2, Garbozia: 2 },
   anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 1.5 },
   wormhole: 0,
   tech: 0.5,
