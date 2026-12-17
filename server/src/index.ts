@@ -40,6 +40,12 @@ app.get('/api/technologies', (req, res) => {
   res.json(contentFor(parseLang(req.query.lang)).technologies);
 });
 
+// Cartas del draft de Twilight's Fall (?lang=…; los nombres van en inglés).
+app.get('/api/twilight', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(contentFor(parseLang(req.query.lang)).twilight);
+});
+
 // Sistemas para el draft del mapa (los nombres van en inglés en todos los idiomas).
 app.get('/api/tiles', (_req, res) => {
   res.set('Cache-Control', 'no-cache');

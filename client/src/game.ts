@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_EXPANSIONS } from './content';
 import type { DraftState } from './draft';
+import type { TfDraftState } from './tfDraft';
 import { RoomSync, createRoom, fetchRoom, type RoomStatus } from './room';
 import type { Expansion } from './types';
 
@@ -123,6 +124,8 @@ export interface GameState {
   techs: Record<string, string[]>;
   /** Draft del mapa (ver draft.ts); null si no hay. */
   draft: DraftState | null;
+  /** Draft de Twilight's Fall (ver tfDraft.ts); null si no hay. Va aparte del de Milty/Nucleus. */
+  twilight: TfDraftState | null;
   /** Cuántos jugadores tiene la partida: para sortear la mesa y armar el draft. */
   playerCount: number;
   /** Commanders y heroes: todos en juego o sólo los que se van desbloqueando. */
@@ -165,6 +168,7 @@ export const NEW_GAME: GameState = {
   techMode: 'all',
   techs: {},
   draft: null,
+  twilight: null,
   playerCount: 6,
   leaderMode: 'tracked',
   leaders: {},

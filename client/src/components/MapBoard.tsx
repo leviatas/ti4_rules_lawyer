@@ -1,6 +1,6 @@
 import { ANOMALY_LABEL, LegendaryNotes, SystemHex, WORMHOLE_SYMBOL } from './SliceMini';
 import { GameIcon, TechIcon } from './TechIcon';
-import { draftMode, type DraftState, type MapCell } from '../draft';
+import type { MapCell } from '../draft';
 import { useI18n } from '../i18n';
 import type { Faction, SystemTile } from '../types';
 
@@ -28,7 +28,10 @@ function corners(x: number, y: number, size = SIZE - 2): string {
 
 interface Props {
   cells: Map<string, MapCell>;
-  draft: DraftState;
+  /** Los jugadores del draft: nombre, facción (o home system) y lugar en el orden de speaker. */
+  players: MapPlayer[];
+  /** Nucleus: los lugares libres son asientos, no lugares en el orden de speaker. */
+  seatLabels?: boolean;
   factionsById: Map<string, Faction>;
   selected: string | null;
   onSelect: (key: string | null) => void;
@@ -36,8 +39,14 @@ interface Props {
   tileClass?: (id: number) => string;
 }
 
+export interface MapPlayer {
+  name: string;
+  faction: string | null;
+  position: number | null;
+}
+
 /** El mapa de 6 jugadores: Mecatol Rex al medio, los home systems en las puntas. */
-export function MapBoard({ cells, draft, factionsById, selected, onSelect, tileClass }: Props) {
+export function MapBoard({ cells, players, seatLabels, factionsById, selected, onSelect, tileClass }: Props) {
   const { t } = useI18n();
   const w = SIZE * 11;
   const h = SIZE * SQRT3 * 7;
@@ -47,7 +56,7 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect, tileC
       {[...cells.entries()].map(([key, cell]) => {
         const [x, y] = center(key);
         const active = key === selected;
-        const player = 'player' in cell && cell.player !== null ? draft.players[cell.player] : null;
+        const player = 'player' in cell && cell.player !== null ? players[cell.player] : null;
         const faction = player?.faction ? factionsById.get(player.faction) : undefined;
 
         if (cell.kind === 'mecatol') {
@@ -79,8 +88,25 @@ export function MapBoard({ cells, draft, factionsById, selected, onSelect, tileC
             <g key={key} className="hex open">
               <polygon points={corners(x, y)} />
               <text x={x} y={y + 5} className="hex-title">
-                {draftMode(draft) === 'nucleus' ? t.map.seat(cell.position) : t.map.position(cell.position)}
+                {seatLabels ? t.map.seat(cell.position) : t.map.position(cell.position)}
               </text>
+            </g>
+          );
+        }
+
+        if (cell.kind === 'empty') {
+          return (
+            <g
+              key={key}
+              className={`hex empty${cell.available ? ' available' : ''}${active ? ' active' : ''}`}
+              onClick={cell.available ? () => onSelect(active ? null : key) : undefined}
+            >
+              <polygon points={corners(x, y)} />
+              {cell.available && (
+                <text x={x} y={y + 8} className="hex-title">
+                  +
+                </text>
+              )}
             </g>
           );
         }

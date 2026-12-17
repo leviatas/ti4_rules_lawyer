@@ -34,3 +34,11 @@ export interface TechTranslation {
 }
 
 export type TechsTranslation = Record<string, TechTranslation>;
+
+/** Twilight's Fall: textos por id (los nombres quedan en inglés). */
+export interface TwilightTranslation {
+  abilities: Record<string, string>;
+  genomes: Record<string, string>;
+  units: Record<string, string>;
+  kings: Record<string, { flagship: string; mech: string }>;
+}

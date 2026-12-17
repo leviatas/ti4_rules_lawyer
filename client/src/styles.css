@@ -2727,3 +2727,148 @@ details.card > summary .muted {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
 }
+
+/* ───── Twilight's Fall ───── */
+
+.map-board .hex.empty polygon {
+  fill: transparent;
+  stroke: #2c3860;
+  stroke-dasharray: 4 6;
+}
+
+.map-board .hex.empty.available {
+  cursor: pointer;
+}
+
+.map-board .hex.empty.available polygon {
+  fill: rgba(212, 175, 55, 0.08);
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+
+.map-board .hex.empty.available text {
+  fill: var(--gold);
+  font-size: 26px;
+}
+
+.map-board .hex.empty.active polygon {
+  fill: rgba(212, 175, 55, 0.3);
+  stroke-width: 4;
+}
+
+.tf-acting {
+  margin-bottom: 0.6rem;
+}
+
+.tf-group + .tf-group {
+  margin-top: 0.4rem;
+}
+
+.tf-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0.45rem;
+}
+
+.tf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-2);
+  color: var(--text);
+  text-align: left;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+button.tf-item:not(:disabled):hover {
+  border-color: var(--gold);
+}
+
+button.tf-item:disabled {
+  cursor: default;
+}
+
+.tf-item.full {
+  opacity: 0.45;
+}
+
+.tf-item.cat-red {
+  border-color: #7a3340;
+}
+
+.tf-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.tf-item-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tf-faction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--faction, var(--muted));
+}
+
+.tf-faction .tag-icon {
+  background: var(--faction, var(--muted));
+}
+
+.tf-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.tf-stats {
+  font-size: 0.78rem;
+  color: var(--gold);
+}
+
+.tf-text {
+  color: var(--text);
+}
+
+.tf-kept {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tf-player {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+}
+
+.card details.tf-player > summary {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.card details.tf-player[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
+.tf-place {
+  margin-top: 0.5rem;
+}
