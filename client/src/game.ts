@@ -123,7 +123,15 @@ export interface GameState {
   techs: Record<string, string[]>;
   /** Draft del mapa (ver draft.ts); null si no hay. */
   draft: DraftState | null;
+  /** Cuántos jugadores tiene la partida: para sortear la mesa y armar el draft. */
+  playerCount: number;
+  /** Commanders y heroes: todos en juego o sólo los que se van desbloqueando. */
+  leaderMode: 'all' | 'tracked';
+  /** Por facción y por id de habilidad: commander/hero desbloqueado o hero ya purgado. */
+  leaders: Record<string, Record<string, LeaderState>>;
 }
+
+export type LeaderState = 'unlocked' | 'purged';
 
 const KEY = 'ti4rl.game';
 
@@ -157,6 +165,9 @@ export const NEW_GAME: GameState = {
   techMode: 'all',
   techs: {},
   draft: null,
+  playerCount: 6,
+  leaderMode: 'tracked',
+  leaders: {},
 };
 
 const ROOM_KEY = 'ti4rl.room';
