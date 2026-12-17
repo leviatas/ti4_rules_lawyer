@@ -107,15 +107,17 @@ export const DEFAULT_SETTINGS: DraftSettings = {
   maxSpread: 2,
   minValue: null,
   maxValue: null,
-  legendary: {},
-  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 0 },
+  // Lo que vale cada planeta legendary por su habilidad.
+  legendary: { Primor: 1, "Hope's End": 2, Faunus: 1, Emelpar: 2, Tempesta: 1, Industrex: 2 },
+  anomaly: { 'asteroid-field': 0, 'gravity-rift': 0, nebula: 0, supernova: 0, 'entropic-scar': 1.5 },
   wormhole: 0,
-  tech: 0,
-  station: 0,
+  tech: 0.5,
+  station: 1,
 };
 
+/** Completa con los valores por defecto lo que no se haya puesto. */
 export function withSettings(s?: Partial<DraftSettings> | null): DraftSettings {
-  return { ...DEFAULT_SETTINGS, ...s, anomaly: { ...DEFAULT_SETTINGS.anomaly, ...s?.anomaly }, legendary: { ...s?.legendary } };
+  return { ...DEFAULT_SETTINGS, ...s, anomaly: { ...DEFAULT_SETTINGS.anomaly, ...s?.anomaly }, legendary: { ...DEFAULT_SETTINGS.legendary, ...s?.legendary } };
 }
 
 // ───── Geometría ─────
