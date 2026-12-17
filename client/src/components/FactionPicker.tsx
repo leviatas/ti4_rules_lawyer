@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useI18n } from '../i18n';
 import type { Expansion, Faction } from '../types';
+import { FactionIcon } from './TechIcon';
 
 const GROUPS: { id: Expansion; label?: string }[] = [
   { id: 'base' }, // sin label: va traducido
@@ -38,7 +39,7 @@ export function FactionPicker({ factions, selected, onToggle }: Props) {
                     title={f.name}
                     onClick={() => onToggle(f.id)}
                   >
-                    <span className="dot" />
+                    <FactionIcon id={f.id} />
                     {f.shortName}
                   </button>
                 );
@@ -89,7 +90,7 @@ export function FactionChoice({
           style={{ '--faction': f.color } as CSSProperties}
           onClick={() => onChange(f.id)}
         >
-          <span className="dot" />
+          <FactionIcon id={f.id} />
           {f.shortName}
         </button>
       ))}

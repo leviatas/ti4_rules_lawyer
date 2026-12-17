@@ -20,6 +20,7 @@ import { NEW_GAME, PHASES, formatTime, liveClock, useNow, type GameState, type P
 import { useI18n } from '../i18n';
 import { advance, leader, resetPhase } from '../turns';
 import type { Faction, Interaction, RuleChapter, Technology } from '../types';
+import { FactionIcon } from '../components/TechIcon';
 
 interface Props {
   factions: Faction[];
@@ -337,6 +338,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
               return (
                 <li key={f.id} className={f.id === game.me ? 'me' : ''} style={{ '--faction': colorOf(game, f) } as CSSProperties}>
                   <span className="vp-name">
+                    <FactionIcon id={f.id} className="tag-icon" />
                     {f.shortName}
                     {f.id === game.speaker && <span className="badge">Speaker</span>}
                   </span>

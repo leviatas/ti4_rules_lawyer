@@ -169,7 +169,7 @@ const es = {
     features: 'Destacado',
     optimalHint: 'Óptimo: resources (amarillo), influence (azul), flex (violeta) y el total.',
     sliceLegend:
-      'Cada slice se ve como queda en la mesa, con tu home abajo (verde). Planetas: rojo hazardous, verde industrial, azul cultural; adentro, resources (amarillo) e influence (azul); el punto de color es la especialidad tecnológica y el ★ marca los legendary. Óptimo: lo que va a resources, a influence y flex (planetas que dan lo mismo). Las anomalies tienen borde rojo y su dibujo (rocas, nube, agujero negro, estrella, grieta); las space stations son grises con anillo. Si dos anomalies o dos wormholes iguales quedarían pegados, el mapa los reacomoda.',
+      'Cada slice se ve como queda en la mesa, con tu home abajo (verde). Planetas: rojo hazardous, verde industrial, azul cultural; adentro, resources (amarillo) e influence (azul); el ícono chico es la especialidad tecnológica, los de dos colores tienen dos traits y el ★ marca los legendary. Óptimo: lo que va a resources, a influence y flex (planetas que dan lo mismo). Las anomalies tienen borde rojo y su dibujo (rocas, nube, agujero negro, estrella, grieta); las space stations son grises con anillo. Si dos anomalies o dos wormholes iguales quedarían pegados, el mapa los reacomoda.',
     station: 'Space station',
     stationHint: 'Space station: quien la controla suma 1 a su commodity value.',
     commodity: 'commodity',
@@ -528,7 +528,7 @@ const en: Messages = {
     features: 'Highlights',
     optimalHint: 'Optimal: resources (yellow), influence (blue), flex (purple) and the total.',
     sliceLegend:
-      'Each slice is shown as it will sit on the table, with your home at the bottom (green). Planets: red hazardous, green industrial, blue cultural; inside, resources (yellow) and influence (blue); the colored dot is the tech specialty and ★ marks legendaries. Optimal: what goes to resources, to influence, and flex (planets worth the same either way). Anomalies have a red border and their own drawing (rocks, cloud, black hole, star, rift); space stations are gray with a ring. If two anomalies or two matching wormholes would end up adjacent, the map rearranges them.',
+      'Each slice is shown as it will sit on the table, with your home at the bottom (green). Planets: red hazardous, green industrial, blue cultural; inside, resources (yellow) and influence (blue); the small icon is the tech specialty, two-colored planets have two traits and ★ marks legendaries. Optimal: what goes to resources, to influence, and flex (planets worth the same either way). Anomalies have a red border and their own drawing (rocks, cloud, black hole, star, rift); space stations are gray with a ring. If two anomalies or two matching wormholes would end up adjacent, the map rearranges them.',
     station: 'Space station',
     stationHint: 'Space station: whoever controls it adds 1 to their commodity value.',
     commodity: 'commodity',
@@ -885,7 +885,7 @@ const it: Messages = {
     features: 'In evidenza',
     optimalHint: 'Ottimale: resources (giallo), influence (blu), flex (viola) e il totale.',
     sliceLegend:
-      "Ogni slice si vede come sarà sul tavolo, con il tuo home in basso (verde). Pianeti: rosso hazardous, verde industrial, blu cultural; dentro, resources (giallo) e influence (blu); il punto colorato è la specialità tecnologica e ★ indica i legendary. Ottimale: quanto va a resources, a influence e flex (pianeti che valgono uguale). Le anomalies hanno il bordo rosso e il loro disegno (rocce, nube, buco nero, stella, crepa); le space stations sono grigie con un anello. Se due anomalies o due wormholes uguali finirebbero adiacenti, la mappa li riordina.",
+      "Ogni slice si vede come sarà sul tavolo, con il tuo home in basso (verde). Pianeti: rosso hazardous, verde industrial, blu cultural; dentro, resources (giallo) e influence (blu); l’icona piccola è la specialità tecnologica, i pianeti a due colori hanno due traits e ★ indica i legendary. Ottimale: quanto va a resources, a influence e flex (pianeti che valgono uguale). Le anomalies hanno il bordo rosso e il loro disegno (rocce, nube, buco nero, stella, crepa); le space stations sono grigie con un anello. Se due anomalies o due wormholes uguali finirebbero adiacenti, la mappa li riordina.",
     station: 'Space station',
     stationHint: 'Space station: chi la controlla aggiunge 1 al proprio commodity value.',
     commodity: 'commodity',

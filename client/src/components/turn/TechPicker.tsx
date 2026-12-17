@@ -4,6 +4,7 @@ import { TECH_COLORS, TECH_COLOR_HEX, isGained, phasesOf } from '../../content';
 import { useI18n } from '../../i18n';
 import { KIND_LABEL } from '../../lib';
 import type { Faction, TechColor, Technology } from '../../types';
+import { TechIcon } from '../TechIcon';
 
 interface Props {
   faction: Faction;
@@ -59,7 +60,7 @@ export function TechPicker({ faction, game, update, techs, onClose }: Props) {
             {prereqs.length > 0 && (
               <span className="prereqs" title={prereqs.join(', ')}>
                 {prereqs.map((c, i) => (
-                  <span key={i} style={{ background: TECH_COLOR_HEX[c] }} />
+                  <TechIcon key={i} color={c} size={13} />
                 ))}
               </span>
             )}
@@ -95,7 +96,9 @@ export function TechPicker({ faction, game, update, techs, onClose }: Props) {
             if (!list.length) return null;
             return (
               <div key={color}>
-                <h3 className="field-label">{color === 'unit' ? 'Unit upgrades' : color[0].toUpperCase() + color.slice(1)}</h3>
+                <h3 className="field-label">
+                  {color !== 'unit' && <TechIcon color={color} size={16} />} {color === 'unit' ? 'Unit upgrades' : color[0].toUpperCase() + color.slice(1)}
+                </h3>
                 <ul className="tech-list">
                   {list.map((tech) =>
                     row(tech.id, tech.name, tech.appliesTo, TECH_COLOR_HEX[tech.color], undefined, tech.prereqs),

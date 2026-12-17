@@ -1,5 +1,5 @@
 import { ANOMALY_LABEL, LegendaryNotes, SystemHex, WORMHOLE_SYMBOL } from './SliceMini';
-import { TechIcon } from './TechIcon';
+import { GameIcon, TechIcon } from './TechIcon';
 import { draftMode, type DraftState, type MapCell } from '../draft';
 import { useI18n } from '../i18n';
 import type { Faction, SystemTile } from '../types';
@@ -136,9 +136,24 @@ export function TileInfo({ tile }: { tile: SystemTile }) {
             <li key={p.name}>
               {p.tech && <TechIcon color={p.tech} size={16} title={t.map.techName[p.tech]} />}
               {p.name} · {p.resources}/{p.influence}
-              {p.trait ? ` · ${t.map.trait[p.trait]}` : ''}
-              {p.trait2 ? ` + ${t.map.trait[p.trait2]}` : ''}
-              {p.legendary ? ` · ${t.map.legendary}` : ''}
+              {p.trait && (
+                <>
+                  {' · '}
+                  <GameIcon name={p.trait} size={14} /> {t.map.trait[p.trait]}
+                </>
+              )}
+              {p.trait2 && (
+                <>
+                  {' + '}
+                  <GameIcon name={p.trait2} size={14} /> {t.map.trait[p.trait2]}
+                </>
+              )}
+              {p.legendary && (
+                <>
+                  {' · '}
+                  <GameIcon name="legendary" size={14} /> {t.map.legendary}
+                </>
+              )}
               {p.station ? ` · ${t.map.station}` : ''}
             </li>
           ))}

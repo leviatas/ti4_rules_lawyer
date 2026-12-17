@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useI18n } from '../i18n';
 import { KIND_LABEL, KIND_ORDER } from '../lib';
 import type { Faction, RuleChapter, RuleStep } from '../types';
+import { FactionIcon } from '../components/TechIcon';
 
 interface Props {
   table: Faction[];
@@ -36,6 +37,7 @@ export function FactionsView({ table, me, steps, onGoTo, onGoToGame }: Props) {
         <details key={f.id} className="card faction-card" open={i === 0} style={{ '--faction': f.color } as CSSProperties}>
           <summary>
             <h2>
+              <FactionIcon id={f.id} className="title-icon" />
               {f.shortName}
               {f.id === me && <span className="badge">{t.you}</span>}
             </h2>

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { STRATEGY_CARDS } from '../../assistant';
 import { PLAYER_COLORS, type GameState, type Update } from '../../game';
 import type { Faction } from '../../types';
+import { FactionIcon } from '../TechIcon';
 
 /** Lo que reciben todos los paneles del turnero. */
 export interface TurnProps {
@@ -29,7 +30,7 @@ export function cardName(card: number): string {
 export function Player({ game, faction, children }: { game: GameState; faction: Faction | undefined; children?: ReactNode }) {
   return (
     <span className="player" style={{ '--player': colorOf(game, faction) } as CSSProperties}>
-      <span className="player-dot" aria-hidden />
+      <FactionIcon id={faction?.id} className="player-dot" />
       {faction?.shortName ?? '—'}
       {children}
     </span>
