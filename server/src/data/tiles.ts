@@ -12,15 +12,16 @@ import type { Planet, PlanetTrait, SystemTile, TechColor } from '../types.js';
 const TRAIT: Record<string, PlanetTrait> = { C: 'cultural', H: 'hazardous', I: 'industrial' };
 const TECH: Record<string, TechColor> = { G: 'biotic', B: 'propulsion', Y: 'cybernetic', R: 'warfare' };
 
-/** `kind`: trait (C/H/I) y, si tiene, especialidad (G/B/Y/R), legendary (L) y space station (S). Ej. 'IY', 'CL', 'H', 'S'. */
+/** `kind`: trait (C/H/I, uno o dos) y, si tiene, especialidad (G/B/Y/R), legendary (L) y space station (S). Ej. 'IY', 'CL', 'CH', 'S'. */
 function p(name: string, resources: number, influence: number, kind = ''): Planet {
-  const trait = TRAIT[kind[0] ?? ''];
+  const [trait, trait2] = [...kind].map((c) => TRAIT[c]).filter(Boolean);
   const tech = [...kind].map((c) => TECH[c]).find(Boolean);
   return {
     name,
     resources,
     influence,
     ...(trait ? { trait } : {}),
+    ...(trait2 ? { trait2 } : {}),
     ...(tech ? { tech } : {}),
     ...(kind.includes('L') ? { legendary: true } : {}),
     ...(kind.includes('S') ? { station: true } : {}),
@@ -89,20 +90,19 @@ export const tiles: SystemTile[] = [
   // ───────────────────────── Thunder's Edge ─────────────────────────
   // Incompleto y A VERIFICAR contra las losetas: cargado sin tenerlas a mano
   // (capturas de otras herramientas de draft y wikis). Faltan, entre otros,
-  // 98, 107, 110, 112, The Fracture y las hyperlanes. Si un planeta tiene dos
-  // traits, quedó el primero. Las space stations van como planetas con 'S'.
+  // 98, 107, 110, 112, The Fracture y las hyperlanes. Las space stations van como planetas con 'S'.
   { id: 97, expansion: 'te', planets: [p('Faunus', 1, 3, 'IGL')] },
   { id: 99, expansion: 'te', planets: [p('Emelpar', 0, 2, 'CL')] },
   { id: 100, expansion: 'te', planets: [p('Tempesta', 1, 1, 'HBL')] },
-  { id: 101, expansion: 'te', planets: [p('Olergodt', 2, 1, 'C')] },
+  { id: 101, expansion: 'te', planets: [p('Olergodt', 2, 1, 'CH')] },
   { id: 102, expansion: 'te', planets: [p('Andeara', 1, 1, 'IB')], wormhole: 'alpha' },
-  { id: 103, expansion: 'te', planets: [p('Vira-Pics III', 2, 3, 'C')] },
-  { id: 104, expansion: 'te', planets: [p('Lesab', 2, 1, 'I')] },
-  { id: 105, expansion: 'te', planets: [p('New Terra', 1, 1, 'IG'), p('Tinnes', 2, 1, 'IG')] },
-  { id: 106, expansion: 'te', planets: [p('Cresius', 0, 1, 'H'), p('Lazul Rex', 2, 2, 'I')] },
+  { id: 103, expansion: 'te', planets: [p('Vira-Pics III', 2, 3, 'CH')] },
+  { id: 104, expansion: 'te', planets: [p('Lesab', 2, 1, 'IH')] },
+  { id: 105, expansion: 'te', planets: [p('New Terra', 1, 1, 'IG'), p('Tinnes', 2, 1, 'IHG')] },
+  { id: 106, expansion: 'te', planets: [p('Cresius', 0, 1, 'H'), p('Lazul Rex', 2, 2, 'CI')] },
   { id: 108, expansion: 'te', planets: [p('Kostboth', 0, 1, 'C'), p('Capha', 3, 0, 'H')] },
   { id: 109, expansion: 'te', planets: [p('Telos Station', 1, 1, 'S'), p('Bellatrix', 1, 2, 'C')] },
-  { id: 111, expansion: 'te', planets: [p('Tarana', 1, 2, 'C'), p('Oluz Station', 1, 1, 'S')] },
+  { id: 111, expansion: 'te', planets: [p('Tarana', 1, 2, 'CI'), p('Oluz Station', 1, 1, 'S')] },
   { id: 113, expansion: 'te', planets: [], wormhole: 'beta', anomaly: 'gravity-rift' },
   { id: 114, expansion: 'te', planets: [], anomaly: 'entropic-scar' },
   { id: 115, expansion: 'te', planets: [p('Industrex', 2, 0, 'IRL')], anomaly: 'asteroid-field' },
