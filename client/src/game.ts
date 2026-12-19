@@ -132,6 +132,8 @@ export interface GameState {
   leaderMode: 'all' | 'tracked';
   /** Por facción y por id de habilidad: commander/hero desbloqueado o hero ya purgado. */
   leaders: Record<string, Record<string, LeaderState>>;
+  /** Dispositivo que compartió la partida (ver `deviceId`): sólo él la reinicia y edita los nombres de todos. null = sin dueño (partidas viejas). */
+  creator: string | null;
 }
 
 export type LeaderState = 'unlocked' | 'purged';
@@ -172,9 +174,30 @@ export const NEW_GAME: GameState = {
   playerCount: 6,
   leaderMode: 'tracked',
   leaders: {},
+  creator: null,
 };
 
 const ROOM_KEY = 'ti4rl.room';
+const DEVICE_KEY = 'ti4rl.device';
+
+/** Id fijo de este dispositivo (para saber quién creó una partida compartida). */
+export function deviceId(): string {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+/**
+ * Si este dispositivo manda en la partida: sin compartir, siempre; compartida,
+ * sólo quien la creó (las partidas compartidas antes de que existiera esto no
+ * tienen dueño y las maneja cualquiera).
+ */
+export function isCreator(g: Pick<GameState, 'creator'>, shared: boolean): boolean {
+  return !shared || !g.creator || g.creator === deviceId();
+}
 /** Antes de la versión 3 la mesa se guardaba aparte. */
 const LEGACY_FACTIONS_KEY = 'ti4rl.factions';
 
@@ -334,6 +357,10 @@ export interface Room {
 
 export interface RoomControls {
   room: Room | null;
+  /** Este dispositivo creó la partida compartida (o no está compartida): puede reiniciarla y renombrar a todos. */
+  isCreator: boolean;
+  /** La partida compartida tiene creador (las compartidas antes de esto no). */
+  hasCreator: boolean;
   /** Comparte la partida de este dispositivo y devuelve el código. */
   create: () => Promise<string>;
   /** Se une a una partida: reemplaza la de este dispositivo. false si no existe. */
@@ -417,9 +444,14 @@ export function useGame() {
 
   const controls: RoomControls = {
     room,
+    isCreator: isCreator(game, room !== null),
+    hasCreator: !!game.creator,
     create: async () => {
-      const shared = toShared(current.current);
+      // Quien comparte la partida queda como su creador.
+      const mine = { ...current.current, creator: deviceId() };
+      const shared = toShared(mine);
       const code = await createRoom(shared);
+      show(mine);
       connect(code, 0, shared);
       return code;
     },

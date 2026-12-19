@@ -6,7 +6,8 @@ import { Player, colorOf, nameOf, type TurnProps } from './common';
 
 interface Props extends TurnProps {
   now: number;
-  onNewGame: () => void;
+  /** null: sólo quien creó la partida compartida puede empezar otra. */
+  onNewGame: (() => void) | null;
 }
 
 export function EndGame({ game, update, byId, now, onNewGame }: Props) {
@@ -54,9 +55,11 @@ export function EndGame({ game, update, byId, now, onNewGame }: Props) {
           <button type="button" className="btn ghost" onClick={() => update({ finished: false })}>
             {t.turn.backToGame}
           </button>
-          <button type="button" className="btn danger" onClick={onNewGame}>
-            {t.game.newGame}
-          </button>
+          {onNewGame && (
+            <button type="button" className="btn danger" onClick={onNewGame}>
+              {t.game.newGame}
+            </button>
+          )}
         </div>
       </section>
     </div>

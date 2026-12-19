@@ -9,7 +9,8 @@ import type { Faction, RuleChapter, SystemTile, Technology, TwilightContent } fr
 import { AssistantView, type AssistantState } from './views/AssistantView';
 import { FactionsView } from './views/FactionsView';
 import { GameView } from './views/GameView';
-import { MapView, isMyDraftTurn, useDraftTurnAlert, useDrafter } from './views/MapView';
+import { currentName } from './draft';
+import { EVERYONE, MapView, isMyDraftTurn, useDraftTurnAlert, useDrafter } from './views/MapView';
 import { isMyTfTurn } from './views/TwilightDraft';
 import type { ShareProps } from './components/turn/SharePanel';
 import { RulesView } from './views/RulesView';
@@ -33,8 +34,13 @@ export default function App() {
   const [twilight, setTwilight] = useState<TwilightContent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('game');
-  const { game, update, undo, canUndo, clearUndo, room, create, join, leave } = useGame();
+  const { game, update, undo, canUndo, clearUndo, room, isCreator, hasCreator, create, join, leave } = useGame();
   const [drafter, setDrafter] = useDrafter();
+  // Si le cambiaron el nombre al jugador de este dispositivo, sigue siendo él con el nombre nuevo.
+  const renamedTo = drafter && drafter !== EVERYONE ? currentName(game.twilight ?? game.draft ?? { players: [] }, drafter) : drafter;
+  useEffect(() => {
+    if (renamedTo !== drafter) setDrafter(renamedTo);
+  }, [renamedTo, drafter, setDrafter]);
   const myDraftTurn = isMyDraftTurn(game.draft, drafter) || isMyTfTurn(game.twilight, drafter);
   const draftMoves = (game.draft?.picks.length ?? 0) + (game.twilight ? game.twilight.picks.length + game.twilight.placements.length : 0);
   useDraftTurnAlert(myDraftTurn, draftMoves, t.map.yourTurn, t.map.notifyBody);
@@ -153,6 +159,8 @@ export default function App() {
 
   const share: ShareProps = {
     room,
+    isCreator,
+    hasCreator,
     create,
     join: async (code) => {
       const ok = await join(code);

@@ -71,6 +71,47 @@ export interface DraftState {
   seed?: number;
   /** Se cambiaron las slices a mano o se volvieron a sortear: el seed ya no reproduce lo que hay. */
   seedEdited?: boolean;
+  /** Nombres cambiados después de armar el draft (viejo → nuevo; ver `renamePlayer`). */
+  renames?: Record<string, string>;
+}
+
+/** Lo que tienen en común los drafts para cambiar nombres (Milty/Nucleus y Twilight's Fall). */
+export interface Named {
+  players: { name: string }[];
+  renames?: Record<string, string>;
+}
+
+export const MAX_NAME = 20;
+
+/**
+ * Pone los nombres de los jugadores (pueden intercambiarse dos); null si alguno
+ * queda vacío o repetido. Las elecciones van por índice, así que no se tocan.
+ * `renames` guarda de qué nombre a cuál se pasó, para que los dispositivos que
+ * eran ese jugador lo sigan siendo.
+ */
+export function renamePlayers<D extends Named>(d: D, names: string[]): D | null {
+  const old = d.players.map((p) => p.name);
+  const finals = old.map((n, i) => (names[i] ?? n).trim().slice(0, MAX_NAME));
+  if (finals.some((n) => !n || n === '*') || new Set(finals).size !== finals.length) return null;
+  if (finals.every((n, i) => n === old[i])) return d;
+  const renames: Record<string, string> = {};
+  for (const [from, to] of Object.entries(d.renames ?? {})) {
+    const j = old.indexOf(to);
+    renames[from] = j >= 0 ? finals[j] : to;
+  }
+  finals.forEach((n, i) => {
+    if (n !== old[i]) renames[old[i]] = n;
+  });
+  // Un nombre que sigue en uso no redirige a nadie.
+  for (const from of Object.keys(renames)) if (finals.includes(from)) delete renames[from];
+  return { ...d, players: d.players.map((p, i) => ({ ...p, name: finals[i] })), renames };
+}
+
+/** El nombre actual de quien era `name` (sigue los cambios de nombre). */
+export function currentName(d: Named, name: string): string {
+  let n = name;
+  for (let i = 0; i < 50 && !d.players.some((p) => p.name === n) && d.renames?.[n] !== undefined; i++) n = d.renames[n];
+  return n;
 }
 
 export const draftMode = (d: DraftState): DraftMode => d.mode ?? 'milty';

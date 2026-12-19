@@ -11,7 +11,7 @@ export interface ShareProps extends RoomControls {
 }
 
 /** Compartir la partida con los demás jugadores (o unirse a una) y ver el estado de la conexión. */
-export function SharePanel({ room, create, join, leave, invite, dismissInvite }: ShareProps) {
+export function SharePanel({ room, isCreator, hasCreator, create, join, leave, invite, dismissInvite }: ShareProps) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +96,7 @@ export function SharePanel({ room, create, join, leave, invite, dismissInvite }:
           <span className="muted">{t.share.code}</span> <strong className="room-code">{room.code}</strong>
         </p>
         <p className="muted small share-url">{inviteUrl(room.code)}</p>
+        {hasCreator && <p className="muted small">{isCreator ? `👑 ${t.share.youCreated}` : t.share.otherCreated}</p>}
         <div className="share-actions">
           {room.status !== 'gone' && (
             <button type="button" className="btn" onClick={() => void shareLink(room.code)}>

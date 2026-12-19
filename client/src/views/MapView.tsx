@@ -3,9 +3,11 @@ import { useConfirm } from '../components/ConfirmDialog';
 import { ANOMALY_LABEL, MapBoard, TileInfo, WORMHOLE_SYMBOL } from '../components/MapBoard';
 import { LegendaryNotes, OptimalBadges, SliceFeatures, SliceMini, type MiniCell } from '../components/SliceMini';
 import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
+import { PlayerNames } from '../components/PlayerNames';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
+  renamePlayers,
   activeSeats,
   SLICE_LETTERS,
   buildMap,
@@ -679,9 +681,11 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
               </button>
             </>
           )}
-          <button type="button" className="btn ghost small-btn danger-text" onClick={() => void reset()}>
-            {t.map.reset}
-          </button>
+          {share.isCreator && (
+            <button type="button" className="btn ghost small-btn danger-text" onClick={() => void reset()}>
+              {t.map.reset}
+            </button>
+          )}
         </div>
       </section>
 
@@ -948,6 +952,18 @@ function DraftBoard({ draft, game, update, tiles, allTiles, allFactions, onGoToG
         </div>
         <p className="muted small">{nucleus ? t.map.positionHintNucleus : t.map.positionHint}</p>
       </section>
+
+      <PlayerNames
+        names={names}
+        mine={personal ? names.indexOf(me) : -1}
+        all={share.isCreator}
+        onSave={(changes) =>
+          update((g) => {
+            const next = g.draft ? renamePlayers(g.draft, g.draft.players.map((p, i) => changes[i] ?? p.name)) : null;
+            return next ? { draft: next } : {};
+          })
+        }
+      />
     </div>
   );
 }

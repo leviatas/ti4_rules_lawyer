@@ -3,7 +3,8 @@ import { useConfirm } from '../components/ConfirmDialog';
 import { MapBoard, TileInfo, WORMHOLE_SYMBOL, ANOMALY_LABEL } from '../components/MapBoard';
 import { SharePanel, type ShareProps } from '../components/turn/SharePanel';
 import { FactionIcon, TechIcon } from '../components/TechIcon';
-import { MAX_PLAYERS, MAX_SEED, MIN_PLAYERS, isRed, mapString, randomSeed } from '../draft';
+import { MAX_PLAYERS, MAX_SEED, MIN_PLAYERS, isRed, mapString, randomSeed, renamePlayers } from '../draft';
+import { PlayerNames } from '../components/PlayerNames';
 import type { GameState, Update } from '../game';
 import { useI18n } from '../i18n';
 import {
@@ -514,9 +515,11 @@ export function TwilightBoard({ draft, game, update, allTiles, allFactions, cont
           <button type="button" className="btn ghost small-btn" disabled={!started} onClick={undo}>
             ↶ {t.map.undo}
           </button>
-          <button type="button" className="btn ghost small-btn danger-text" onClick={() => void reset()}>
-            {t.map.reset}
-          </button>
+          {share.isCreator && (
+            <button type="button" className="btn ghost small-btn danger-text" onClick={() => void reset()}>
+              {t.map.reset}
+            </button>
+          )}
         </div>
       </section>
 
@@ -676,6 +679,18 @@ export function TwilightBoard({ draft, game, update, allTiles, allFactions, cont
           })}
         </div>
       </section>
+
+      <PlayerNames
+        names={names}
+        mine={myIndex}
+        all={share.isCreator}
+        onSave={(changes) =>
+          update((g) => {
+            const next = g.twilight ? renamePlayers(g.twilight, g.twilight.players.map((p, i) => changes[i] ?? p.name)) : null;
+            return next ? { twilight: next } : {};
+          })
+        }
+      />
     </div>
   );
 }
