@@ -215,6 +215,54 @@ function load(): GameState {
   return withDefaults({ ...saved, factions });
 }
 
+// ───── Copia de la partida ─────
+// Un texto con todo el estado compartido (menos `me`, que es de cada
+// dispositivo), para guardarlo donde sea y volver a ese punto pegándolo.
+// Va comprimido y en base64; el prefijo dice el formato.
+
+const BACKUP_PLAIN = 'TI4RL1:';
+const BACKUP_DEFLATE = 'TI4RL1z:';
+
+function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function fromBase64(text: string): Uint8Array {
+  const s = atob(text);
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+export async function exportGame(g: GameState): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify(toShared(g)));
+  if (typeof CompressionStream === 'undefined') return BACKUP_PLAIN + toBase64(json);
+  return BACKUP_DEFLATE + toBase64(await pipe(json, new CompressionStream('deflate-raw')));
+}
+
+/** El estado de una copia; null si el texto no es una copia válida. */
+export async function importGame(text: string): Promise<SharedState | null> {
+  const clean = text.replace(/\s+/g, '');
+  try {
+    let bytes: Uint8Array;
+    if (clean.startsWith(BACKUP_DEFLATE)) bytes = await pipe(fromBase64(clean.slice(BACKUP_DEFLATE.length)), new DecompressionStream('deflate-raw'));
+    else if (clean.startsWith(BACKUP_PLAIN)) bytes = fromBase64(clean.slice(BACKUP_PLAIN.length));
+    else return null;
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Partial<GameState>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const { me: _me, ...shared } = withDefaults(parsed);
+    void _me;
+    return shared;
+  } catch {
+    return null;
+  }
+}
+
 /** Partida sin nada cargado: unirse a otra no pierde nada. */
 export function isBlankGame(g: GameState): boolean {
   return !g.draft && !g.twilight && !g.factions.length && g.round === 1 && !Object.keys(g.vp).length && !g.picks.length;

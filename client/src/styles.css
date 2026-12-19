@@ -2872,3 +2872,12 @@ button.tf-item:disabled {
 .tf-place {
   margin-top: 0.5rem;
 }
+
+.backup-text {
+  width: 100%;
+  margin: 0.5rem 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+  resize: vertical;
+}
