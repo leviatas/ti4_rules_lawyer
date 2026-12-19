@@ -76,6 +76,8 @@ export interface TfDraftState {
   seed: number;
   /** Ya se cargó el resultado en la partida. */
   applied: boolean;
+  /** Nombres cambiados después de armar el draft (ver `renamePlayer` en draft.ts). */
+  renames?: Record<string, string>;
 }
 
 function shuffle<T>(list: T[], rng: () => number): T[] {

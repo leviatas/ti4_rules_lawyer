@@ -2881,3 +2881,17 @@ button.tf-item:disabled {
   word-break: break-all;
   resize: vertical;
 }
+
+/* Nombres de los jugadores del draft */
+.player-names .draft-names {
+  margin-bottom: 10px;
+}
+.player-names .name-fixed {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed var(--border, #444);
+  border-radius: 8px;
+  opacity: 0.75;
+}

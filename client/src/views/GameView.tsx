@@ -104,6 +104,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
       options: g.options,
       expansions: g.expansions,
       techMode: g.techMode,
+      creator: g.creator,
     }));
     clearUndo();
   };
@@ -117,7 +118,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
   const fullById = new Map(fullTable.map((f) => [f.id, f]));
   const seatedFull = game.seats.length ? game.seats.flatMap((id) => fullById.get(id) ?? []) : fullTable;
 
-  if (game.finished) return <EndGame {...turnProps} now={now} onNewGame={newGame} />;
+  if (game.finished) return <EndGame {...turnProps} now={now} onNewGame={share.isCreator ? newGame : null} />;
 
   return (
     <div className="view game">
@@ -364,11 +365,15 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
       {fullTable.length > 0 && <LeaderTracker game={game} update={update} players={seatedFull} />}
 
       <TurnOptions game={game} update={update} />
-      <GameBackup game={game} update={update} />
+      <GameBackup game={game} update={update} canRestore={share.isCreator} />
 
-      <button type="button" className="btn ghost danger-text full" onClick={newGame}>
-        {t.game.newGame}
-      </button>
+      {share.isCreator ? (
+        <button type="button" className="btn ghost danger-text full" onClick={newGame}>
+          {t.game.newGame}
+        </button>
+      ) : (
+        <p className="muted small center-text">{t.share.creatorOnly}</p>
+      )}
     </div>
   );
 }
