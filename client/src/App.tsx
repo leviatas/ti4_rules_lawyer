@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { STRATEGY_CARDS, type ActionKind } from './assistant';
-import { useGame } from './game';
+import { isBlankGame, useGame } from './game';
 import { LANGS, useI18n, type Lang } from './i18n';
 import { buildInteractions, flashTo, readInvite, stepIndex, writeUrl } from './lib';
 import { activeExpansions, factionsFor, hasExpansion, inPlay, rulesFor, techsFor } from './content';
@@ -91,6 +91,26 @@ export default function App() {
   useEffect(() => {
     api.tiles().then(setTiles, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
+
+  // Link de invitación: si este dispositivo ya estaba en otra partida compartida (que sigue en el server) o
+  // no tiene nada cargado, se une directo, así no se ve la partida anterior. Si tiene una partida propia
+  // sin compartir, se pregunta antes de reemplazarla (tarjeta de invitación).
+  const [joining, setJoining] = useState<string | null>(null);
+  const tried = useRef(new Set<string>());
+  const blank = isBlankGame(game);
+  useEffect(() => {
+    if (!pendingInvite || tried.current.has(pendingInvite) || !(roomCode || blank)) return;
+    tried.current.add(pendingInvite);
+    setJoining(pendingInvite);
+    join(pendingInvite)
+      .then((ok) => {
+        if (ok) setInvite(null);
+      })
+      .catch(() => {
+        // Sin red: queda la tarjeta de invitación para reintentar.
+      })
+      .finally(() => setJoining(null));
+  }, [pendingInvite, roomCode, blank, join]);
 
   useEffect(() => {
     writeUrl(selected, roomCode ?? pendingInvite);
@@ -190,8 +210,9 @@ export default function App() {
       <main className="content">
         {error && <p className="error">{t.loadError(error)}</p>}
         {!error && (!visibleRules || !factions) && <p className="empty">{t.loading}</p>}
+        {joining && <p className="empty">{t.share.joining(joining)}</p>}
 
-        {visibleRules && factions && tab === 'game' && (
+        {!joining && visibleRules && factions && tab === 'game' && (
           <GameView
             factions={available}
             table={playing}
@@ -210,7 +231,7 @@ export default function App() {
             share={share}
           />
         )}
-        {visibleRules && factions && tab === 'map' && (
+        {!joining && visibleRules && factions && tab === 'map' && (
           <MapView
             game={game}
             update={update}
@@ -225,7 +246,7 @@ export default function App() {
             setDrafter={setDrafter}
           />
         )}
-        {visibleRules && factions && tab === 'assist' && (
+        {!joining && visibleRules && factions && tab === 'assist' && (
           <AssistantView
             table={playing}
             me={me}
@@ -235,8 +256,8 @@ export default function App() {
             onGoToGame={() => setTab('game')}
           />
         )}
-        {visibleRules && factions && tab === 'rules' && <RulesView rules={visibleRules} interactions={interactions} />}
-        {visibleRules && factions && tab === 'factions' && (
+        {!joining && visibleRules && factions && tab === 'rules' && <RulesView rules={visibleRules} interactions={interactions} />}
+        {!joining && visibleRules && factions && tab === 'factions' && (
           <FactionsView table={table} me={game.me} steps={steps} onGoTo={goToStep} onGoToGame={() => setTab('game')} />
         )}
       </main>

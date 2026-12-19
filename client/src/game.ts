@@ -215,6 +215,11 @@ function load(): GameState {
   return withDefaults({ ...saved, factions });
 }
 
+/** Partida sin nada cargado: unirse a otra no pierde nada. */
+export function isBlankGame(g: GameState): boolean {
+  return !g.draft && !g.twilight && !g.factions.length && g.round === 1 && !Object.keys(g.vp).length && !g.picks.length;
+}
+
 /** Lo que se comparte con los demás dispositivos: todo menos lo que es de cada uno. */
 export type SharedState = Omit<GameState, 'me'>;
 
