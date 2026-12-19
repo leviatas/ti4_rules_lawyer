@@ -417,7 +417,7 @@ export function generateSlices(
   }
   if (!best) return { slices: [], ok: false };
   // El orden dentro de la slice decide dónde va cada sistema en el mapa (si no hay choques).
-  return { slices: build(best.b, best.r).map((ids) => shuffle(ids, rng)), ok: best.c === 0 };
+  return { slices: build(best.b, best.r).map((ids) => arrangeSlice(shuffle(ids, rng), byId)), ok: best.c === 0 };
 }
 
 export interface GeneratedNucleus extends Generated {
@@ -516,7 +516,7 @@ export function generateNucleus(
     if (best.c === 0) break;
   }
   if (!best) return { slices: [], nucleus: [], ok: false };
-  return { slices: build(best.b, best.r).map((ids) => shuffle(ids, rng)), nucleus: center(best.b, best.r, best.order), ok: best.c === 0 };
+  return { slices: build(best.b, best.r).map((ids) => arrangeSlice(shuffle(ids, rng), byId)), nucleus: center(best.b, best.r, best.order), ok: best.c === 0 };
 }
 
 /** Intercambia dos sistemas: entre slices, dentro de una, o uno de una slice con uno que no se usa. */
@@ -603,6 +603,36 @@ function clash(a: SystemTile, b: SystemTile): number {
   return p;
 }
 
+/**
+ * Acomoda los sistemas de una slice en sus lugares (los de `sliceHexes`) para
+ * que no queden anomalies ni wormholes iguales pegados dentro de la slice. El
+ * mapa usa este mismo orden, así que queda igual que lo que muestra la slice.
+ */
+export function arrangeSlice(ids: number[], byId: Map<number, SystemTile>): number[] {
+  const hexes = sliceHexes(1).slice(0, ids.length);
+  const score = (order: number[]) => {
+    let c = 0;
+    order.forEach((id, i) => {
+      const near = new Set(neighbors(hexes[i]));
+      order.forEach((other, j) => {
+        if (j > i && near.has(hexKey(hexes[j]))) c += clash(byId.get(id)!, byId.get(other)!);
+      });
+    });
+    return c;
+  };
+  let best = ids;
+  let bestScore = score(ids);
+  for (const order of permutations(ids)) {
+    if (bestScore === 0) break;
+    const sc = score(order);
+    if (sc < bestScore) {
+      best = order;
+      bestScore = sc;
+    }
+  }
+  return best;
+}
+
 function permutations<T>(list: T[]): T[][] {
   if (list.length <= 1) return [list];
   return list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [x, ...rest]));
@@ -611,20 +641,17 @@ function permutations<T>(list: T[]): T[][] {
 /**
  * Arma el mapa con lo que ya se eligió: en Nucleus, el centro tal como se
  * armó; para cada jugador con asiento y slice, su home system y los sistemas
- * de la slice, acomodados para que no queden anomalies ni wormholes iguales
- * pegados (si no hay choques, cada uno va en el lugar que marca la slice). Es
+ * de la slice, cada uno en el mismo lugar que muestra la slice. Es
  * determinístico: todos los dispositivos ven el mismo mapa.
  */
 export function buildMap(d: DraftState, byId: Map<number, SystemTile>): Map<string, MapCell> {
   const cells = new Map<string, MapCell>();
   cells.set(hexKey([0, 0]), { kind: 'mecatol' });
-  const placed = new Map<string, SystemTile>();
   if (draftMode(d) === 'nucleus') {
     nucleusHexes().forEach((h, i) => {
       const tile = byId.get(d.nucleus?.[i] ?? -1);
       if (!tile) return;
       cells.set(hexKey(h), { kind: 'system', tile, player: null });
-      placed.set(hexKey(h), tile);
     });
   }
   const active = activeSeats(d.players.length);
@@ -643,27 +670,10 @@ export function buildMap(d: DraftState, byId: Map<number, SystemTile>): Map<stri
       continue;
     }
     cells.set(hexKey(homeHex(position)), { kind: 'home', player });
-    const hexes = sliceHexes(position);
-    const slice = (d.slices[owner.slice] ?? []).flatMap((id) => byId.get(id) ?? []);
-    let best = slice;
-    let bestScore = Infinity;
-    for (const order of permutations(slice)) {
-      let score = 0;
-      order.forEach((tile, i) => {
-        const key = hexKey(hexes[i]);
-        for (const n of neighbors(hexes[i])) {
-          const other = placed.get(n) ?? order.find((_, j) => j > i && hexKey(hexes[j]) === n);
-          if (other && n !== key) score += clash(tile, other);
-        }
-      });
-      if (score < bestScore) {
-        best = order;
-        bestScore = score;
-      }
-    }
-    best.forEach((tile, i) => {
-      cells.set(hexKey(hexes[i]), { kind: 'system', tile, player });
-      placed.set(hexKey(hexes[i]), tile);
+    // Cada sistema va en el lugar que muestra la slice (el orden ya se acomodó al armarla).
+    sliceHexes(position).forEach((h, i) => {
+      const tile = byId.get(d.slices[owner.slice!]?.[i] ?? -1);
+      if (tile) cells.set(hexKey(h), { kind: 'system', tile, player });
     });
   }
   return cells;
