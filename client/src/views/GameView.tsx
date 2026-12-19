@@ -15,6 +15,7 @@ import { StrategyPanel } from '../components/turn/StrategyPanel';
 import { LeaderTracker } from '../components/turn/LeaderTracker';
 import { TechTracker } from '../components/turn/TechTracker';
 import { TurnOptions } from '../components/turn/TurnOptions';
+import { GameBackup } from '../components/turn/GameBackup';
 import { OPTIONAL_EXPANSIONS } from '../content';
 import { NEW_GAME, PHASES, formatTime, liveClock, useNow, type GameState, type Patch, type Update } from '../game';
 import { useI18n } from '../i18n';
@@ -363,6 +364,7 @@ export function GameView({ factions, table, fullTable, techs, selected, onToggle
       {fullTable.length > 0 && <LeaderTracker game={game} update={update} players={seatedFull} />}
 
       <TurnOptions game={game} update={update} />
+      <GameBackup game={game} update={update} />
 
       <button type="button" className="btn ghost danger-text full" onClick={newGame}>
         {t.game.newGame}
